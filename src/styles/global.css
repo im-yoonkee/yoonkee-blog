@@ -322,16 +322,23 @@ body { overflow-x: clip; min-height: 100dvh; }
 .skip {
   position: fixed;
   left: 16px;
-  top: 12px;
+  top: -9999px;
   z-index: 80;
-  transform: translateY(-160%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
   background: var(--btn-bg);
   color: var(--btn-fg);
   text-decoration: none;
   padding: 8px 14px;
   border-radius: 999px;
 }
-.skip:focus { transform: none; }
+.skip:focus-visible {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 
 .sky {
   position: fixed;
@@ -347,10 +354,14 @@ body { overflow-x: clip; min-height: 100dvh; }
   right: 0;
   background: linear-gradient(in oklab, var(--sky-zenith) 0%, var(--sky-mid) 46%, var(--sky-horizon) 100%);
 }
-.sky-sun { position: absolute; inset: 0; }
 .sky-sun {
+  position: absolute;
+  top: calc(-1 * env(safe-area-inset-top, 0px) - 160px);
+  bottom: calc(-1 * env(safe-area-inset-bottom, 0px) - 160px);
+  left: 0;
+  right: 0;
   background: radial-gradient(
-    circle at var(--sun-x) var(--sun-y),
+    circle at var(--sun-x) calc(var(--sun-y) + 8%),
     rgb(var(--sun-rgb) / var(--sun-a)) 0%,
     rgb(var(--sun-rgb) / calc(var(--sun-a) * 0.55)) 16%,
     rgb(var(--sun-rgb) / calc(var(--sun-a) * 0.18)) 34%,
@@ -366,6 +377,11 @@ body { overflow-x: clip; min-height: 100dvh; }
   height: 2px;
   z-index: 60;
   pointer-events: none;
+}
+@media (max-width: 767px) {
+  .read-progress {
+    display: none;
+  }
 }
 .read-progress span {
   display: block;
@@ -600,7 +616,13 @@ kbd.kbd {
 }
 
 .hero { position: relative; padding-top: 18px; }
-.celestial { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.celestial {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  clip-path: inset(-240px 0px 0px 0px);
+  pointer-events: none;
+}
 .orb, .cloud { position: absolute; left: 0; top: 0; height: auto; user-select: none; }
 .sun {
   width: min(168px, 26vw);
@@ -623,7 +645,6 @@ kbd.kbd {
 .celestial[data-tint="day"] .cloud.c2 { opacity: 0.48; }
 .celestial[data-tint="warm"] .cloud { filter: sepia(0.42) saturate(1.28); }
 .celestial[data-tint="night"] .cloud { filter: brightness(0.32) saturate(0.45); opacity: 0.22; }
-.celestial { contain: layout paint; }
 .stars { position: absolute; inset: 0; opacity: var(--star-o, 0); }
 .stars i {
   position: absolute;
