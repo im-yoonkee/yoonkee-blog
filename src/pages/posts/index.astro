@@ -1,0 +1,36 @@
+---
+import Base from "../../layouts/Base.astro";
+import { site } from "../../config";
+import { categoryName, getPosts, postHref } from "../../lib/content";
+import { formatDate } from "../../lib/format";
+
+const posts = await getPosts();
+const pageTitle = site.pages?.posts?.title || "文章";
+const pageLead = site.pages?.posts?.lead || "";
+---
+
+<Base title={pageTitle} description={pageLead || site.description}>
+  <main id="content" class="wrap" data-pagefind-body>
+    <h1 class="page-title" data-pagefind-meta="title">{pageTitle}</h1>
+    <span class="sr" data-pagefind-meta="kind">{pageTitle}</span>
+    {pageLead && <p class="page-lead">{pageLead}</p>}
+    {
+      posts.length === 0 ? (
+        <p class="empty">还没有公开的文章。</p>
+      ) : (
+        <ol class="post-list">
+          {posts.map((post) => (
+            <li>
+              <a href={postHref(post.id)}>
+                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                <strong>{post.data.title}</strong>
+                <span class="meta-side">{categoryName(post.data.category)}</span>
+                <p>{post.data.description}</p>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+  </main>
+</Base>

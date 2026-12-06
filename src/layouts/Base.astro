@@ -1,0 +1,217 @@
+---
+import "../styles/global.css";
+import "../styles/sheets.css";
+import "../styles/bgm.css";
+import "../styles/cursor.css";
+import skySource from "../scripts/sky.js?raw";
+import Nav from "../components/Nav.astro";
+import BgmPlayer from "../components/BgmPlayer.astro";
+import Footer from "../components/Footer.astro";
+import { ClientRouter } from "astro:transitions";
+import { absoluteUrl, site } from "../config";
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  type?: "website" | "article";
+  published?: Date;
+  updated?: Date;
+  tags?: string[];
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  progress?: boolean;
+  noindex?: boolean;
+}
+
+const {
+  title = site.title,
+  description = site.description,
+  ogImage = "/og/default.png",
+  type = "website",
+  published,
+  updated,
+  tags = [],
+  jsonLd,
+  progress = false,
+  noindex = false,
+} = Astro.props;
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const canonical = absoluteUrl(path);
+const fullTitle = title === site.title ? `${site.title} · ${site.tagline}` : `${title} · ${site.title}`;
+const metaDescription =
+  (description || "").trim().length >= 12
+    ? description.trim()
+    : (site.author.bio || ((site as { footerBio?: string }).footerBio ?? "") || description).trim();
+const image = new URL(ogImage, site.url).href;
+const umamiOn = Boolean(site.umami.scriptUrl && site.umami.websiteId);
+const logoHref = ((site as { logo?: string }).logo || "").trim() || "/favicon.svg";
+const iconType = logoHref.endsWith(".svg")
+  ? "image/svg+xml"
+  : logoHref.endsWith(".png")
+    ? "image/png"
+    : logoHref.endsWith(".webp")
+      ? "image/webp"
+      : undefined;
+---
+
+<!doctype html>
+<html lang={site.lang} data-ink="dark" data-sky-mode="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <ClientRouter />
+    <title>{fullTitle}</title>
+    <meta name="description" content={metaDescription} />
+    <link rel="canonical" href={canonical} />
+    <meta name="author" content={site.author.name} />
+    <meta name="theme-color" content="#a3bdd2" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content={site.title} />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
+    {updated && <meta property="article:modified_time" content={updated.toISOString()} />}
+    {tags.map((tag) => <meta property="article:tag" content={tag} />)}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:image" content={image} />
+    <link rel="icon" href={logoHref} type={iconType} />
+    <link rel="apple-touch-icon" href={logoHref} />
+    <script is:inline>
+      if (location.protocol === "http:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") {
+        location.replace("https://" + location.host + location.pathname + location.search + location.hash);
+      }
+      try {
+        var savedLang = localStorage.getItem("yk-lang");
+        if (savedLang === "en") {
+          document.documentElement.dataset.lang = "en";
+          document.documentElement.lang = "en";
+        } else {
+          document.documentElement.dataset.lang = "zh";
+        }
+      } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Ma+Shan+Zheng&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <script is:inline set:html={skySource}></script>
+    <script is:inline>
+      // Astro ClientRouter 切页前：
+      // 1) 将当前 <html> 上的实时天色、主题与对比度变量提前同步给 newDocument，杜绝 swap 瞬间闪回默认日间色；
+      // 2) 包装 e.swap() 在同一同步栈内迁移 Glisse 隐藏 SVG 滤镜，避免提前摘除导致 1 帧折射失效闪烁。
+      if (!window.__glisseSwapBound) {
+        window.__glisseSwapBound = true;
+        document.addEventListener("astro:before-swap", (e) => {
+          const curRoot = document.documentElement;
+          const nextRoot = e.newDocument.documentElement;
+          for (const attr of ["data-ink", "data-theme", "data-sky-mode", "data-sky-tint", "data-cat", "data-lang", "lang"]) {
+            const val = curRoot.getAttribute(attr);
+            if (val !== null) nextRoot.setAttribute(attr, val);
+            else nextRoot.removeAttribute(attr);
+          }
+          const inlineCss = curRoot.style.cssText;
+          if (inlineCss) nextRoot.style.cssText = inlineCss;
+          nextRoot.classList.add("yk-navigating");
+
+          const svgFilters = [...document.body.children].filter(
+            (n) =>
+              n.localName === "svg" &&
+              (n.id === "lg-refract-defs" ||
+                n.querySelector('filter[id^="glisse-"]') ||
+                (n.getAttribute("width") === "0" && n.querySelector("defs")))
+          );
+
+          const origSwap = e.swap;
+          e.swap = () => {
+            origSwap();
+            for (const n of svgFilters) {
+              if (!n.isConnected) document.body.append(n);
+            }
+          };
+        });
+      }
+    </script>
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {
+      umamiOn && (
+        <script is:inline define:vars={{ src: site.umami.scriptUrl, id: site.umami.websiteId }}>
+          if (!window.__umamiLoaded) {
+          window.__umamiLoaded = true;
+          if (navigator.doNotTrack !== "1" && window.doNotTrack !== "1") {
+            const s = document.createElement("script");
+            s.defer = true;
+            s.src = src;
+            s.dataset.websiteId = id;
+            s.dataset.doNotTrack = "true";
+            document.head.appendChild(s);
+          }
+          }
+        </script>
+      )
+    }
+  </head>
+  <body>
+    <a class="skip" href="#content">跳到正文</a>
+    <div class="sky" transition:persist="sky" aria-hidden="true">
+      <div class="sky-base"></div>
+      <div class="sky-sun"></div>
+      <div class="celestial" data-celestial>
+        <img class="orb sun" src="/art/sun.webp" width="794" height="807" alt="" decoding="async" loading="lazy" />
+        <img class="orb moon" src="/art/moon.webp" width="700" height="743" alt="" decoding="async" loading="lazy" />
+        <img class="cloud c1" src="/art/cloud1.webp" width="900" height="446" alt="" decoding="async" loading="lazy" />
+        <img class="cloud c2" src="/art/cloud2.webp" width="900" height="506" alt="" decoding="async" loading="lazy" />
+        <img class="cloud c3" src="/art/cloud3.webp" width="748" height="376" alt="" decoding="async" loading="lazy" />
+        <div class="stars" aria-hidden="true">
+          <i style="left:8%;top:12%"></i><i style="left:18%;top:22%"></i><i style="left:27%;top:8%"></i>
+          <i style="left:36%;top:18%"></i><i style="left:46%;top:6%"></i><i style="left:54%;top:16%"></i>
+          <i style="left:63%;top:9%"></i><i style="left:72%;top:20%"></i><i style="left:81%;top:7%"></i>
+          <i style="left:90%;top:15%"></i><i style="left:14%;top:32%"></i><i style="left:42%;top:28%"></i>
+          <i style="left:68%;top:30%"></i><i style="left:86%;top:26%"></i>
+        </div>
+      </div>
+    </div>
+    {progress && (
+      <div class="read-progress" aria-hidden="true"><span></span></div>
+    )}
+    <Nav path={path} />
+    <div class="companion" transition:persist="companion" data-companion>
+      <button class="companion-hide" type="button" aria-label="藏起小猫">×</button>
+      <button class="companion-stage" type="button" aria-label="一只跟着时间作息的小猫">
+        <img data-pose="stretch" src="/art/cat_stretch.webp" width="640" height="712" alt="" decoding="async" loading="lazy" />
+        <img data-pose="work" class="is-on" src="/art/cat_work.webp" width="640" height="586" alt="" decoding="async" loading="lazy" />
+        <img data-pose="watch" src="/art/cat_watch.webp" width="617" height="875" alt="" decoding="async" loading="lazy" />
+        <img data-pose="sit" src="/art/cat_sit.webp" width="640" height="835" alt="" decoding="async" loading="lazy" />
+        <img data-pose="sleep" src="/art/cat_sleep.webp" width="640" height="441" alt="" decoding="async" loading="lazy" />
+        <span class="zzz" aria-hidden="true">z</span>
+      </button>
+      <button class="companion-show" type="button" hidden aria-label="把小猫请回来">猫</button>
+    </div>
+    <slot />
+    <Footer />
+    <BgmPlayer />
+
+    <dialog class="video-dialog" id="video-dialog" aria-label="演示视频">
+      <button class="video-close" type="button" data-video-close>关闭</button>
+      <div class="video-fallback" data-video-fallback hidden>
+        <img data-video-poster alt="" width="1200" height="750" />
+        <p>这段演示还没录好。</p>
+      </div>
+      <video controls playsinline preload="metadata" hidden></video>
+    </dialog>
+
+    <script>
+      import "../scripts/ui.js";
+    </script>
+  </body>
+</html>

@@ -1,0 +1,192 @@
+---
+import "../styles/global.css";
+import "../styles/admin.css";
+import unfurlSeed from "../data/unfurl-cache.json";
+import projectsSeed from "../data/projects.json";
+import toolsSeed from "../data/tools.json";
+import musicSeed from "../data/music.json";
+import siteSeed from "../data/site.json";
+import { getAboutPage, getPosts } from "../lib/content";
+import { site } from "../config";
+
+const aboutEntry = await getAboutPage();
+const adminLogo = ((site as { logo?: string }).logo || "").trim();
+const adminFavicon = adminLogo || "/favicon.svg";
+
+const localSeedBundle = {
+  docs: [
+    ...(await getPosts()).slice(0, 12).map((p) => ({
+      path: `src/content/posts/${p.id}.md`,
+      title: p.data.title,
+      description: p.data.description,
+      date: p.data.date.toISOString().slice(0, 10),
+      category: p.data.category,
+      tags: p.data.tags,
+      draft: p.data.draft,
+      body: p.body || "",
+    })),
+    ...(aboutEntry
+      ? [{ path: "src/content/pages/about.md", title: aboutEntry.data.title, description: aboutEntry.data.description, updated: aboutEntry.data.updated.toISOString().slice(0, 10), body: aboutEntry.body || "" }]
+      : []),
+  ],
+  projects: projectsSeed,
+  tools: toolsSeed,
+  music: musicSeed,
+  site: siteSeed,
+};
+---
+
+<!doctype html>
+<html lang="zh-CN" class="is-notion" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>工作区 · {site.title}</title>
+    <link rel="icon" href={adminFavicon} />
+  </head>
+  <body>
+    <div class="n-toast" data-toast role="status" aria-live="polite">
+      <i class="n-toast-dot" aria-hidden="true"></i>
+      <span data-toast-text>已就绪</span>
+    </div>
+
+    <!-- 右下角可视化实时上传/转码进度浮板 -->
+    <div class="n-up-card" data-up-card hidden role="status" aria-live="polite">
+      <div class="n-up-head">
+        <span class="n-up-title" data-up-title>正在准备文件…</span>
+        <span class="n-up-pct" data-up-pct>0%</span>
+        <button type="button" class="n-up-cancel" data-up-cancel title="取消当前上传">取消</button>
+      </div>
+      <div class="n-up-track">
+        <i class="n-up-fill" data-up-fill style="width:0%"></i>
+      </div>
+      <div class="n-up-sub" data-up-sub>计算中…</div>
+    </div>
+
+    <div class="n-app" data-app>
+      <!-- 左侧 Notion 窄边栏 -->
+      <aside class="n-sidebar n-scroll">
+        <div class="n-ws-switcher">
+          <span class="n-ws-icon" data-ws-icon style="overflow:hidden">
+            {adminLogo ? <img src={adminLogo} alt="" style="width:100%;height:100%;object-fit:cover;display:block" /> : site.author.initials}
+          </span>
+          <span class="n-ws-name">{site.title} 的工作区</span>
+          <button type="button" class="n-icon-btn" data-collapse-sidebar title="收起边栏">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
+          </button>
+        </div>
+
+        <div class="n-nav-section" style="margin-top:6px">
+          <button type="button" class="n-nav-item" data-toggle-theme>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+            <span>切换深浅外观</span>
+          </button>
+          <a href="/" target="_blank" class="n-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            <span>打开线上博客</span>
+          </a>
+        </div>
+
+        <div class="n-nav-section">
+          <div class="n-nav-heading">页面与数据</div>
+          <button type="button" class="n-nav-item is-active" data-nav="posts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            <span>文章</span>
+            <span class="n-nav-count" data-cnt="posts">0</span>
+          </button>
+          <button type="button" class="n-nav-item" data-nav="projects">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>项目展示</span>
+            <span class="n-nav-count" data-cnt="projects">0</span>
+          </button>
+          <button type="button" class="n-nav-item" data-nav="tools">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+            <span>工具箱</span>
+            <span class="n-nav-count" data-cnt="tools">0</span>
+          </button>
+          <button type="button" class="n-nav-item" data-nav="music">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+            <span>背景音乐</span>
+            <span class="n-nav-count" data-cnt="music">0</span>
+          </button>
+          <button type="button" class="n-nav-item" data-nav="about">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span>关于页面</span>
+          </button>
+          <button type="button" class="n-nav-item" data-nav="media">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span>媒体与视频</span>
+            <span class="n-nav-count" data-cnt="media">0</span>
+          </button>
+          <button type="button" class="n-nav-item" data-nav="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>站点设置</span>
+          </button>
+        </div>
+
+        <div class="n-sidebar-foot">
+          <div class="n-user">
+            <span class="n-user-dot" data-user-avatar>{site.author.initials}</span>
+            <span data-user-name>{site.author.name}</span>
+          </div>
+          <button type="button" class="n-ghost-btn" data-logout style="height:24px;padding:0 6px;font-size:12px">退出</button>
+        </div>
+      </aside>
+
+      <!-- 右侧无边框纯净主画布 -->
+      <main class="n-main">
+        <header class="n-topbar">
+          <div class="n-crumbs">
+            <button type="button" class="n-icon-btn" data-expand-sidebar hidden title="展开边栏">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <button type="button" class="n-crumb-btn" data-crumb-root>文章</button>
+            <span class="n-crumb-sep" data-crumb-sep hidden>/</span>
+            <span class="n-crumb-current" data-crumb-leaf hidden></span>
+          </div>
+
+          <div class="n-top-actions">
+            <span class="n-status-text" data-sync-label>已同步</span>
+            <button type="button" class="n-ghost-btn" data-toggle-split hidden>并排预览</button>
+            <button type="button" class="n-ghost-btn is-danger" data-delete-btn hidden>删除</button>
+            <button type="button" class="n-primary-btn" data-save-btn hidden>保存发布</button>
+          </div>
+        </header>
+
+        <div class="n-canvas n-scroll" data-canvas></div>
+      </main>
+    </div>
+
+    <input type="file" accept="image/*,.svg,.ico" multiple hidden data-pick-image />
+    <input type="file" accept="video/mp4,video/webm,video/quicktime" hidden data-pick-video />
+    <input type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden data-pick-audio />
+
+    <div class="n-auth" data-auth-gate hidden>
+      <div class="n-auth-box">
+        <span class="n-ws-icon" data-ws-icon style="width:32px;height:32px;font-size:13px;border-radius:6px;overflow:hidden">
+          {adminLogo ? <img src={adminLogo} alt="" style="width:100%;height:100%;object-fit:cover;display:block" /> : site.author.initials}
+        </span>
+        <h1>登录 {site.title} 的工作区</h1>
+        <p>连接 GitHub 仓库后，即可管理博客文章、项目与演示视频、关于页及站点设置。</p>
+        <button type="button" class="n-auth-btn is-solid" data-login-dev hidden>直连本地项目（实时热重载）</button>
+        <button type="button" class="n-auth-btn is-solid" data-login-github>使用 GitHub 账号继续</button>
+        <button type="button" class="n-auth-btn" data-login-local hidden>打开本地仓库文件夹</button>
+        <button type="button" class="n-auth-btn" data-login-demo hidden>纯前端沙盒演示（不写文件）</button>
+        <details style="margin-top:6px;font-size:12.5px;color:var(--n-muted)">
+          <summary style="cursor:pointer">使用个人访问令牌 (PAT) 登录</summary>
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <input type="password" class="n-inline-input" style="border:1px solid var(--n-border-strong)" data-token-input placeholder="github_pat_..." />
+            <button type="button" class="n-primary-btn" style="height:30px" data-token-connect>连接</button>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <script type="application/json" id="studio-unfurl-seed" set:html={JSON.stringify(unfurlSeed).replace(/</g, "\\u003c")}></script>
+    <script type="application/json" id="studio-local-seed" set:html={JSON.stringify(localSeedBundle).replace(/</g, "\\u003c")}></script>
+    <script>
+      import "../scripts/admin.js";
+    </script>
+  </body>
+</html>

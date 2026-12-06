@@ -1,0 +1,913 @@
+/* ──── Notion 极简无框工作区设计系统 ──── */
+html.is-notion,
+html.is-notion body {
+  --n-bg: #ffffff;
+  --n-sidebar: #f7f7f5;
+  --n-hover: rgba(55, 53, 47, 0.045);
+  --n-active: rgba(55, 53, 47, 0.08);
+  --n-border: rgba(55, 53, 47, 0.09);
+  --n-border-strong: rgba(55, 53, 47, 0.16);
+  --n-fg: #37352f;
+  --n-muted: rgba(55, 53, 47, 0.65);
+  --n-faint: rgba(55, 53, 47, 0.42);
+  --n-accent: #2383e2;
+  --n-accent-hover: #1b6ec2;
+  --n-danger: #eb5757;
+  --n-tag-blue: #e7f3f8;
+  --n-tag-blue-fg: #1f6c9c;
+  --n-tag-amber: #fdecc8;
+  --n-tag-amber-fg: #9a6700;
+  --n-tag-gray: rgba(55, 53, 47, 0.08);
+
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+  background: var(--n-bg);
+  color: var(--n-fg);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+html.is-notion[data-theme="dark"],
+html.is-notion[data-theme="dark"] body {
+  --n-bg: #191919;
+  --n-sidebar: #202020;
+  --n-hover: rgba(255, 255, 255, 0.055);
+  --n-active: rgba(255, 255, 255, 0.09);
+  --n-border: rgba(255, 255, 255, 0.09);
+  --n-border-strong: rgba(255, 255, 255, 0.16);
+  --n-fg: rgba(255, 255, 255, 0.9);
+  --n-muted: rgba(255, 255, 255, 0.58);
+  --n-faint: rgba(255, 255, 255, 0.36);
+  --n-tag-blue: rgba(35, 131, 226, 0.22);
+  --n-tag-blue-fg: #6eb5ff;
+  --n-tag-amber: rgba(255, 178, 36, 0.2);
+  --n-tag-amber-fg: #ffc65c;
+  --n-tag-gray: rgba(255, 255, 255, 0.1);
+  --ink: var(--n-fg);
+  --ink-soft: var(--n-muted);
+  --ink-faint: var(--n-faint);
+  --paper-strong: #222222;
+  --stroke: var(--n-border);
+  --stroke-strong: var(--n-border-strong);
+  color-scheme: dark;
+}
+
+html.is-notion [hidden] {
+  display: none !important;
+}
+
+/* 显式使用醒目的高对比度光标色与文本指针，彻底解决深色主题下继承全局 --ink 导致找不到编辑光标的问题 */
+html.is-notion input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.is-notion textarea,
+html.is-notion [contenteditable="true"] {
+  caret-color: var(--n-accent) !important;
+  cursor: text;
+}
+html.is-notion select,
+html.is-notion input[type="checkbox"],
+html.is-notion input[type="radio"] {
+  cursor: pointer;
+}
+
+/* 极细滚动条 */
+.n-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-border-strong) transparent;
+}
+.n-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.n-scroll::-webkit-scrollbar-thumb { background: var(--n-border-strong); border-radius: 99px; }
+
+/* 顶部轻量提示条 */
+.n-toast {
+  position: fixed;
+  bottom: 20px;
+  right: 24px;
+  z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #2f2f2f;
+  color: #ffffff;
+  font-size: 13px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  translate: 0 8px;
+  pointer-events: none;
+  transition: opacity 0.18s ease, translate 0.18s ease;
+}
+.n-toast.is-visible { opacity: 1; translate: 0 0; }
+.n-toast-dot { width: 7px; height: 7px; border-radius: 50%; background: #2ecc71; }
+.n-toast[data-tone="busy"] .n-toast-dot { background: #2383e2; }
+.n-toast[data-tone="warn"] .n-toast-dot { background: #f2994a; }
+.n-toast[data-tone="error"] .n-toast-dot { background: #eb5757; }
+
+/* 可视化实时转码与上传进度面板 */
+.n-up-card {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 210;
+  width: 320px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--n-bg);
+  color: var(--n-fg);
+  border: 1px solid var(--n-border-strong);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+.n-up-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.n-up-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.n-up-pct {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--n-accent);
+  font-variant-numeric: tabular-nums;
+}
+.n-up-cancel {
+  padding: 2px 6px;
+  border: 1px solid var(--n-border-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--n-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.n-up-cancel:hover {
+  color: var(--n-danger);
+  border-color: var(--n-danger);
+}
+.n-up-track {
+  height: 5px;
+  margin: 8px 0 6px;
+  border-radius: 999px;
+  background: var(--n-hover);
+  overflow: hidden;
+}
+.n-up-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--n-accent);
+  transition: width 0.14s linear;
+}
+.n-up-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--n-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 两栏无框骨架 */
+.n-app {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: 100dvh;
+  width: 100vw;
+  background: var(--n-bg);
+}
+.n-app.is-collapsed {
+  grid-template-columns: 0px minmax(0, 1fr);
+}
+.n-app.is-collapsed .n-sidebar {
+  overflow: hidden;
+  border-right-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ──── 左侧 Notion 窄边栏 ──── */
+.n-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--n-sidebar);
+  border-right: 1px solid var(--n-border);
+  padding: 8px;
+  user-select: none;
+  min-height: 0;
+}
+.n-ws-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+}
+.n-ws-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--n-fg);
+  color: var(--n-bg);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.n-ws-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.n-icon-btn {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--n-muted);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.n-icon-btn:hover { background: var(--n-hover); color: var(--n-fg); }
+
+.n-nav-section {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.n-nav-heading {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--n-faint);
+}
+.n-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--n-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+.n-nav-item:hover { background: var(--n-hover); color: var(--n-fg); }
+.n-nav-item.is-active {
+  background: var(--n-active);
+  color: var(--n-fg);
+  font-weight: 600;
+}
+.n-nav-item svg { width: 15px; height: 15px; opacity: 0.75; flex: none; }
+.n-nav-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--n-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.n-sidebar-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--n-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 6px;
+}
+.n-user {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--n-muted);
+}
+.n-user img,
+.n-user-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--n-active);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  flex: none;
+}
+
+/* ──── 右侧主画布与 44px 面包屑顶栏 ──── */
+.n-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--n-bg);
+}
+.n-topbar {
+  height: 44px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+}
+.n-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  min-width: 0;
+}
+.n-crumb-btn {
+  border: 0;
+  background: transparent;
+  color: var(--n-muted);
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 13.5px;
+}
+.n-crumb-btn:hover { background: var(--n-hover); color: var(--n-fg); }
+.n-crumb-sep { color: var(--n-faint); }
+.n-crumb-current {
+  color: var(--n-fg);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.n-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.n-status-text {
+  font-size: 12px;
+  color: var(--n-faint);
+  margin-right: 4px;
+}
+.n-ghost-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--n-muted);
+  font-size: 13px;
+}
+.n-ghost-btn:hover { background: var(--n-hover); color: var(--n-fg); }
+.n-ghost-btn.is-active { background: var(--n-active); color: var(--n-fg); font-weight: 600; }
+.n-ghost-btn.is-danger:hover { color: var(--n-danger); background: rgba(235, 87, 87, 0.08); }
+
+.n-primary-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--n-accent);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 550;
+}
+.n-primary-btn:hover { background: var(--n-accent-hover); }
+.n-primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ──── 画布滚动容器 ──── */
+.n-canvas {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+.n-page-wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 36px 48px 96px;
+}
+.n-doc-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 48px 120px;
+}
+.n-doc-wrap.is-split {
+  max-width: 1240px;
+}
+
+/* ──── Notion Database 列表视图（零卡片外框） ──── */
+.n-db-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.n-db-head-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.n-db-title {
+  font-family: var(--sans);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--n-fg);
+}
+.n-db-title-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--n-fg);
+  font-family: var(--sans);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 4px;
+  outline: none;
+}
+.n-db-title-input:hover {
+  background: var(--n-hover);
+}
+.n-db-title-input:focus {
+  background: var(--n-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-accent) 55%, transparent);
+}
+.n-db-lead-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--n-muted);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.55;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border-radius: 4px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+}
+.n-db-lead-input:hover {
+  background: var(--n-hover);
+  color: var(--n-fg);
+}
+.n-db-lead-input:focus {
+  background: var(--n-hover);
+  color: var(--n-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-accent) 55%, transparent);
+}
+.n-sec-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--n-faint);
+  margin: 28px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--n-border);
+}
+.n-cat-panel {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--n-border);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--n-sidebar) 55%, transparent);
+}
+.n-cat-panel > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--n-muted);
+  user-select: none;
+  list-style: none;
+}
+.n-cat-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.n-cat-panel > summary:hover {
+  color: var(--n-fg);
+}
+.n-cat-panel[open] > summary {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--n-border);
+  color: var(--n-fg);
+  font-weight: 600;
+}
+.n-sec-heading:first-of-type {
+  margin-top: 8px;
+}
+.n-db-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--n-border);
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+}
+.n-db-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.n-db-tab {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--n-muted);
+  font-size: 13px;
+  position: relative;
+}
+.n-db-tab:hover { background: var(--n-hover); color: var(--n-fg); }
+.n-db-tab.is-active { color: var(--n-fg); font-weight: 600; }
+.n-db-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -7px;
+  height: 2px;
+  background: var(--n-fg);
+}
+.n-db-search {
+  border: 0;
+  background: transparent;
+  color: var(--n-fg);
+  font-size: 13px;
+  padding: 4px 8px;
+  width: 180px;
+  border-radius: 4px;
+}
+.n-db-search:focus { background: var(--n-hover); outline: none; }
+.n-db-search::placeholder { color: var(--n-faint); }
+
+.n-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.n-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--n-muted);
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--n-border);
+  white-space: nowrap;
+}
+.n-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--n-border);
+  vertical-align: middle;
+}
+.n-table tr.n-row-click { cursor: pointer; }
+.n-table tr.n-row-click:hover td { background: var(--n-hover); }
+.n-cell-title {
+  font-weight: 550;
+  color: var(--n-fg);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.n-cell-sub {
+  color: var(--n-muted);
+  font-size: 12.5px;
+  font-weight: 400;
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.n-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 12px;
+  background: var(--n-tag-gray);
+  color: var(--n-fg);
+  white-space: nowrap;
+}
+.n-tag.is-blue { background: var(--n-tag-blue); color: var(--n-tag-blue-fg); }
+.n-tag.is-amber { background: var(--n-tag-amber); color: var(--n-tag-amber-fg); }
+
+/* 表格内直接编辑输入框（友链 / 设置行） */
+.n-inline-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--n-fg);
+  font: inherit;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+.n-inline-input:hover {
+  background: var(--n-hover);
+}
+.n-inline-input:focus {
+  background: var(--n-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-accent) 60%, transparent);
+  outline: none;
+}
+
+/* ──── Notion 单页文档画布（无边框大标题 + 属性行 + 纯净正文） ──── */
+.n-doc-title {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--n-fg);
+  font-family: var(--sans);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  padding: 0;
+  margin-bottom: 14px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  display: block;
+}
+.n-doc-title::placeholder { color: var(--n-faint); }
+.n-doc-title:hover {
+  background: var(--n-hover);
+  border-radius: 6px;
+}
+.n-doc-title:focus {
+  background: var(--n-hover);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-accent) 50%, transparent);
+}
+
+/* Notion 经典无框属性列表（Page Properties） */
+.n-props {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--n-border);
+}
+.n-prop-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+  font-size: 13.5px;
+}
+.n-prop-key {
+  color: var(--n-muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+.n-prop-val {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  min-height: 28px;
+}
+.n-prop-val:hover { background: var(--n-hover); }
+.n-prop-val:focus-within {
+  background: var(--n-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-accent) 58%, transparent);
+}
+.n-prop-val input[type="text"],
+.n-prop-val input[type="url"],
+.n-prop-val input[type="email"],
+.n-prop-val input[type="number"],
+.n-prop-val input[type="date"],
+.n-prop-val select,
+.n-prop-val textarea {
+  flex: 1;
+  min-width: 140px;
+  border: 0;
+  background: transparent;
+  color: var(--n-fg);
+  font: inherit;
+  padding: 2px 0;
+  outline: none;
+  resize: none;
+}
+html.is-notion[data-theme="dark"] select option {
+  background: #252525;
+  color: #eee;
+}
+.n-mini-action {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--n-border-strong);
+  border-radius: 4px;
+  background: var(--n-bg);
+  color: var(--n-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.n-mini-action:hover { background: var(--n-hover); color: var(--n-fg); }
+
+/* 极简无框格式条与写作纸面 */
+.n-format-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--n-border);
+}
+.n-fmt-btn {
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--n-muted);
+  font-size: 12.5px;
+}
+.n-fmt-btn:hover { background: var(--n-hover); color: var(--n-fg); }
+
+.n-editor-grid {
+  display: block;
+}
+.n-editor-grid.is-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  align-items: start;
+}
+.n-body-area {
+  width: 100%;
+  min-height: 54vh;
+  border: 0;
+  background: transparent;
+  color: var(--n-fg);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.8;
+  padding: 0;
+  outline: none;
+  resize: none;
+}
+.n-body-area::placeholder { color: var(--n-faint); }
+.n-body-area:focus {
+  background: color-mix(in srgb, var(--n-hover) 45%, transparent);
+  border-radius: 6px;
+}
+.n-preview-pane {
+  border-left: 1px solid var(--n-border);
+  padding-left: 32px;
+}
+.n-editor-grid:not(.is-split) .n-preview-pane {
+  border-left: 0;
+  padding-left: 0;
+}
+
+/* 媒体平铺网格 */
+.n-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.n-media-item {
+  border: 1px solid var(--n-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.n-media-thumb {
+  aspect-ratio: 16 / 10;
+  background: var(--n-sidebar);
+  overflow: hidden;
+}
+.n-media-thumb img,
+.n-media-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.n-media-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--n-muted);
+}
+.n-media-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 极简纯白/炭黑登录页（Notion 登录风） */
+.n-auth {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: var(--n-bg);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.n-auth-box {
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.n-auth-box h1 {
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+.n-auth-box p {
+  color: var(--n-muted);
+  font-size: 13.5px;
+  margin: 0 0 8px;
+}
+.n-auth-btn {
+  height: 36px;
+  width: 100%;
+  border-radius: 5px;
+  border: 1px solid var(--n-border-strong);
+  background: var(--n-bg);
+  color: var(--n-fg);
+  font-size: 13.5px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.n-auth-btn:hover { background: var(--n-hover); }
+.n-auth-btn.is-solid {
+  background: var(--n-fg);
+  color: var(--n-bg);
+  border-color: var(--n-fg);
+}
+.n-auth-btn.is-solid:hover { opacity: 0.9; }
+
+@media (max-width: 860px) {
+  .n-app { grid-template-columns: minmax(0, 1fr); }
+  .n-app:not(.is-collapsed) .n-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 240px;
+    z-index: 80;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  }
+  .n-app.is-collapsed .n-sidebar { display: none; }
+  .n-page-wrap, .n-doc-wrap { padding: 24px 16px 80px; }
+  .n-table { display: block; overflow-x: auto; white-space: nowrap; }
+  .n-prop-row { grid-template-columns: 96px minmax(0, 1fr); }
+  .n-doc-title { font-size: 28px; }
+  .n-editor-grid.is-split { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,139 @@
+---
+import Base from "../../layouts/Base.astro";
+import "../../styles/ip-check.css";
+import { site } from "../../config";
+
+const pagesMap = site.pages as Record<string, { title?: string; lead?: string }> | undefined;
+const pageTitle = pagesMap?.ip?.title || "IP 检测";
+const pageLead = pagesMap?.ip?.lead ?? "看看当前网络出口的归属、纯净度，以及在 AI 网关眼里的样子。";
+const domainHost = (() => {
+  try {
+    return new URL(site.url).hostname;
+  } catch {
+    return "yoonkee.com";
+  }
+})();
+---
+
+<Base title={pageTitle} description={pageLead || site.description}>
+  <main
+    id="content"
+    class="wrap"
+    data-pagefind-body
+    data-ip-app
+    data-site-domain={domainHost}
+  >
+    <a class="back" href="/tools" data-i18n="ip.backTools">← 工具箱</a>
+
+    <div class="ip-top-head">
+      <div>
+        <h1 class="page-title" style="margin-top:10px" data-pagefind-meta="title">{pageTitle}</h1>
+        <span class="sr" data-pagefind-meta="kind">工具</span>
+        {pageLead && <p class="page-lead">{pageLead}</p>}
+      </div>
+
+      <form class="ip-bar" data-ip-form>
+        <input
+          type="text"
+          class="ip-bar-input"
+          data-ip-input
+          placeholder="输入其他 IP 查询…"
+          data-placeholder-en="Enter another IP…"
+          aria-label="输入 IPv4 或 IPv6 地址查询"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="submit" class="ip-bar-btn is-primary" data-i18n="ip.query">查询</button>
+        <button type="button" class="ip-bar-btn" data-ip-self hidden data-i18n="ip.self">测本机</button>
+        <button type="button" class="ip-bar-btn" data-ip-mask aria-pressed="false" data-i18n="ip.mask">打码</button>
+        <button type="button" class="ip-bar-btn" data-ip-refresh title="重新检测" data-i18n="ip.refresh">刷新</button>
+      </form>
+    </div>
+
+    <p class="ip-meta-status" role="status" aria-live="polite">
+      <i class="ip-pulse is-busy" data-ip-dot aria-hidden="true"></i>
+      <span data-ip-status>正在检测当前出口…</span>
+    </p>
+
+    <!-- 第一排 Bento：左侧可下载实体级「IP 信息卡」，右侧「AI 平台准入与时区核对」 -->
+    <div class="ip-bento-top">
+      <div class="ip-share-stage">
+        <div class="ip-badge-card" data-share-card>
+          <div class="ip-skel" style="width:46%;height:14px"></div>
+          <div class="ip-skel" style="width:65%;height:34px;margin-top:14px"></div>
+          <div class="ip-skel" style="width:52%;height:18px;margin-top:14px"></div>
+          <div class="ip-skel" style="width:100%;height:10px;margin-top:64px;border-radius:999px"></div>
+        </div>
+
+        <div class="ip-share-actions">
+          <button type="button" class="ip-act-btn is-solid" data-download-card disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span data-download-label>下载 PNG 信息卡</span>
+          </button>
+          <button type="button" class="ip-act-btn" data-copy-card disabled>复制图片</button>
+          <button type="button" class="ip-act-btn" data-toggle-card-skin title="切换信息卡浅色/深色底面">深色卡面</button>
+        </div>
+      </div>
+
+      <section class="ip-panel glass" aria-labelledby="ai-matrix-title">
+        <div class="ip-panel-hd">
+          <h2 id="ai-matrix-title">AI 服务地区准入</h2>
+          <span class="ip-panel-note" data-tz-badge>时区核对中…</span>
+        </div>
+        <div data-ai-panel>
+          <div class="ip-skel" style="width:100%;height:188px;border-radius:14px"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 第二排 Bento：通栏「边缘网关暴露面」三视角卡片 -->
+    <section class="ip-panel glass ip-bento-full" aria-labelledby="lens-panel-title">
+      <div class="ip-panel-hd">
+        <div class="ip-panel-title-group">
+          <h2 id="lens-panel-title">网关视角暴露面</h2>
+          <span class="ip-panel-note">同一份实测数据，切换不同视角核对</span>
+        </div>
+        <div class="ip-seg-tabs" role="tablist" aria-label="视角切换">
+          <button type="button" role="tab" class="ip-seg-tab is-active" data-view-tab="narrative" aria-selected="true">人话画像</button>
+          <button type="button" role="tab" class="ip-seg-tab" data-view-tab="topo" aria-selected="false">三跳链路</button>
+          <button type="button" role="tab" class="ip-seg-tab" data-view-tab="raw" aria-selected="false">JSON</button>
+        </div>
+      </div>
+      <div data-lens-body>
+        <div class="ip-skel" style="width:88%;height:18px"></div>
+        <div class="ip-skel" style="width:62%;height:18px;margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- 第三排 Bento：左右独立平级功能卡（无内部套娃小盒） -->
+    <div class="ip-bento-bottom">
+      <section class="ip-panel glass" aria-labelledby="routing-panel-title">
+        <div class="ip-panel-hd">
+          <h2 id="routing-panel-title">双层归属与 RIR 穿透</h2>
+          <span class="ip-panel-note" data-ip-ver>IPv4</span>
+        </div>
+        <div data-routing-body>
+          <div class="ip-skel" style="width:100%;height:220px;border-radius:14px"></div>
+        </div>
+      </section>
+
+      <section class="ip-panel glass" aria-labelledby="purity-panel-title">
+        <div class="ip-panel-hd">
+          <h2 id="purity-panel-title">四维纯净度与网段刻度</h2>
+          <span class="ip-panel-note" data-purity-summary>核查中…</span>
+        </div>
+        <div data-metrics-body>
+          <div class="ip-skel" style="width:100%;height:220px;border-radius:14px"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import "../../scripts/ip-check.js";
+</script>

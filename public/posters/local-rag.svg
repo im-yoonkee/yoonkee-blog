@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7eef5"/>
+      <stop offset="0.45" stop-color="#8ea0b5"/>
+      <stop offset="1" stop-color="#1b2433"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="750" fill="url(#g)"/>
+  <rect x="140" y="390" width="920" height="200" rx="18" fill="#141a24"/>
+  <text x="170" y="460" fill="#d5deea" font-family="ui-monospace, monospace" font-size="28">$ python ask.py "RAG 结论？"</text>
+  <text x="170" y="520" fill="#b7c7b0" font-family="ui-monospace, monospace" font-size="28">✓ 4 段笔记 · 0.42s</text>
+</svg>

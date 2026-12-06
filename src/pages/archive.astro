@@ -1,0 +1,49 @@
+---
+import Base from "../layouts/Base.astro";
+import { site } from "../config";
+import { getPosts, postHref } from "../lib/content";
+import { formatDay } from "../lib/format";
+
+const posts = await getPosts();
+const pageTitle = site.pages?.archive?.title || "归档";
+const pageLead = site.pages?.archive?.lead || "";
+const years = new Map<number, Map<number, typeof posts>>();
+for (const post of posts) {
+  const year = post.data.date.getUTCFullYear();
+  const month = post.data.date.getUTCMonth();
+  if (!years.has(year)) years.set(year, new Map());
+  const months = years.get(year)!;
+  if (!months.has(month)) months.set(month, []);
+  months.get(month)!.push(post);
+}
+---
+
+<Base title={pageTitle} description={pageLead || "按年份和月份排列的全部文章。"}>
+  <main id="content" class="wrap" data-pagefind-body>
+    <h1 class="page-title" data-pagefind-meta="title">{pageTitle}</h1>
+    <span class="sr" data-pagefind-meta="kind">{pageTitle}</span>
+    {pageLead && <p class="page-lead">{pageLead}</p>}
+    {
+      [...years.entries()].map(([year, months]) => (
+        <section class="stack">
+          <h2 class="year">{year}</h2>
+          {[...months.entries()].map(([month, items]) => (
+            <div class="month">
+              <h3>{month + 1} 月</h3>
+              <ol class="timeline">
+                {items.map((post) => (
+                  <li>
+                    <a href={postHref(post.id)}>
+                      <time datetime={post.data.date.toISOString()}>{formatDay(post.data.date)}</time>
+                      <span>{post.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </section>
+      ))
+    }
+  </main>
+</Base>

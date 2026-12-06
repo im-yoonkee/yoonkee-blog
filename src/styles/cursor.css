@@ -1,0 +1,113 @@
+/* Yoonkee 光标 D 版：白天深色箭头，夜间浅色箭头，跟随 html[data-theme] / html[data-ink] */
+/* 仅在有精确指针（鼠标/触控板）时启用，触屏不受影响；后台 admin（.is-notion）保持系统光标 */
+@media (hover: hover) and (pointer: fine) {
+  /* 白天 */
+  html:not(.is-notion) {
+    --yk-cur-default: url("/cursors/day/default.svg") 6 3, url("/cursors/day/default.png") 6 3, default;
+    --yk-cur-pointer: url("/cursors/day/pointer.svg") 12 3, url("/cursors/day/pointer.png") 12 3, pointer;
+    --yk-cur-text: url("/cursors/day/text.svg") 16 16, url("/cursors/day/text.png") 16 16, text;
+    --yk-cur-wait: url("/cursors/day/wait.svg") 16 16, url("/cursors/day/wait.png") 16 16, wait;
+    --yk-cur-progress: url("/cursors/day/progress.svg") 6 3, url("/cursors/day/progress.png") 6 3, progress;
+    --yk-cur-not-allowed: url("/cursors/day/not-allowed.svg") 16 16, url("/cursors/day/not-allowed.png") 16 16, not-allowed;
+    --yk-cur-grab: url("/cursors/day/grab.svg") 16 16, url("/cursors/day/grab.png") 16 16, grab;
+    --yk-cur-grabbing: url("/cursors/day/grabbing.svg") 16 16, url("/cursors/day/grabbing.png") 16 16, grabbing;
+  }
+
+  /* 夜间 */
+  html:not(.is-notion):is([data-theme="dark"], [data-ink="light"]) {
+    --yk-cur-default: url("/cursors/night/default.svg") 6 3, url("/cursors/night/default.png") 6 3, default;
+    --yk-cur-pointer: url("/cursors/night/pointer.svg") 12 3, url("/cursors/night/pointer.png") 12 3, pointer;
+    --yk-cur-text: url("/cursors/night/text.svg") 16 16, url("/cursors/night/text.png") 16 16, text;
+    --yk-cur-wait: url("/cursors/night/wait.svg") 16 16, url("/cursors/night/wait.png") 16 16, wait;
+    --yk-cur-progress: url("/cursors/night/progress.svg") 6 3, url("/cursors/night/progress.png") 6 3, progress;
+    --yk-cur-not-allowed: url("/cursors/night/not-allowed.svg") 16 16, url("/cursors/night/not-allowed.png") 16 16, not-allowed;
+    --yk-cur-grab: url("/cursors/night/grab.svg") 16 16, url("/cursors/night/grab.png") 16 16, grab;
+    --yk-cur-grabbing: url("/cursors/night/grabbing.svg") 16 16, url("/cursors/night/grabbing.png") 16 16, grabbing;
+  }
+
+  html:not(.is-notion),
+  html:not(.is-notion) body {
+    cursor: var(--yk-cur-default);
+  }
+
+  /* Glisse 默认交互层回退到定制默认箭头，包裹在按钮/链接内部时自动升级为定制手型 */
+  html:not(.is-notion) .lg-glass[data-interactive] {
+    cursor: var(--yk-cur-default);
+  }
+
+  html:not(.is-notion) :is(
+    a[href],
+    button:not(:disabled),
+    [role="button"],
+    summary,
+    label[for],
+    select,
+    input:is([type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="button"]),
+    .lg-button:not(:disabled):not([data-loading]),
+    .lg-tab,
+    .lg-toolbar-item:not(:disabled),
+    .lg-input-clear,
+    .lg-switch:not(:disabled),
+    .lg-slider input:not(:disabled),
+    .lg-menu-item:not(:disabled),
+    .lg-combobox-toggle,
+    .lg-combobox-option:not([aria-disabled="true"]),
+    .lg-stepper button:not(:disabled, [aria-disabled="true"])
+  ),
+  html:not(.is-notion) :is(a[href], button:not(:disabled), [role="button"]) .lg-glass[data-interactive] {
+    cursor: var(--yk-cur-pointer);
+  }
+
+  html:not(.is-notion) :is(
+    p,
+    li,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    blockquote,
+    td,
+    th,
+    pre,
+    code,
+    figcaption,
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="button"]),
+    textarea,
+    [contenteditable="true"]
+  ) {
+    cursor: var(--yk-cur-text);
+  }
+
+  /* 链接与按钮内部的文字/标签仍保持定制手型 */
+  html:not(.is-notion) :is(a[href], button:not(:disabled), [role="button"]) :is(p, li, h1, h2, h3, h4, h5, h6, code, span, strong, time) {
+    cursor: var(--yk-cur-pointer);
+  }
+
+  html:not(.is-notion) :is(
+    :disabled,
+    [aria-disabled="true"],
+    .lg-combobox[data-disabled] .lg-combobox-toggle
+  ) {
+    cursor: var(--yk-cur-not-allowed);
+  }
+
+  html:not(.is-notion) :is([aria-busy="true"], .lg-button[data-loading]) {
+    cursor: var(--yk-cur-progress);
+  }
+  html:not(.is-notion) .is-loading {
+    cursor: var(--yk-cur-wait);
+  }
+  html:not(.is-notion) :is([draggable="true"], .lg-sheet-grabber) {
+    cursor: var(--yk-cur-grab);
+  }
+  html:not(.is-notion) :is(
+    [draggable="true"]:active,
+    .is-dragging,
+    .lg-sheet-grabber:active,
+    .lg-sheet-panel[data-dragging]
+  ) {
+    cursor: var(--yk-cur-grabbing);
+  }
+}

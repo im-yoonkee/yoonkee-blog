@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<title>D Sky day · progress</title>
+<!-- hotspot: 6 3 (CSS px, 32x32 canvas) -->
+<g transform="translate(0.5 1)" fill="#000" stroke="#000" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" opacity="0.16"><path d="M6 3 L6 23.5 L10.9 19.2 L14.2 26.6 L17.4 25.2 L14.1 17.9 L20.6 17.7 Z"/></g><g fill="#ffffff" stroke="#ffffff" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3 L6 23.5 L10.9 19.2 L14.2 26.6 L17.4 25.2 L14.1 17.9 L20.6 17.7 Z"/></g><g fill="#1c1916" stroke="#1c1916" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3 L6 23.5 L10.9 19.2 L14.2 26.6 L17.4 25.2 L14.1 17.9 L20.6 17.7 Z"/></g><circle cx="24.4" cy="24.4" r="4.0" fill="#ffffff" fill-opacity="0.55" stroke="#ffffff" stroke-width="4.4"/><circle cx="24.4" cy="24.4" r="4.0" fill="none" stroke="#1c1916" stroke-opacity="0.22" stroke-width="2.0"/><circle cx="24.4" cy="24.4" r="4.0" fill="none" stroke="#0070ea" stroke-width="2.0" stroke-linecap="round" stroke-dasharray="18.10 7.04" transform="rotate(-90 24.4 24.4)"/>
+</svg>

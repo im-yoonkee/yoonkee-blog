@@ -1,0 +1,39 @@
+---
+import Base from "../../layouts/Base.astro";
+import { categories } from "../../config";
+import { categoryName, getPosts, postHref } from "../../lib/content";
+import { formatDate } from "../../lib/format";
+
+export async function getStaticPaths() {
+  return categories.map((category) => ({ params: { category: category.id } }));
+}
+
+const { category } = Astro.params;
+const id = category ?? "";
+const posts = (await getPosts()).filter((post) => post.data.category === id);
+const label = categoryName(id);
+const info = categories.find((item) => item.id === id);
+---
+
+<Base title={label} description={info?.description ?? label}>
+  <main id="content" class="wrap" data-pagefind-body>
+    <a class="back" href="/categories" data-i18n="cat.backAll">← 全部分类</a>
+    <h1 class="page-title" data-pagefind-meta="title">{label}</h1>
+    <span class="sr" data-pagefind-meta="kind">分类</span>
+    {info?.description && <p class="page-lead">{info.description}</p>}
+    <p class="empty">{posts.length > 0 ? `共 ${posts.length} 篇` : "该分类下暂无已发布文章。"}</p>
+    <ol class="post-list">
+      {
+        posts.map((post) => (
+          <li>
+            <a href={postHref(post.id)}>
+              <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+              <strong>{post.data.title}</strong>
+              <p>{post.data.description}</p>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </main>
+</Base>

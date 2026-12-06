@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "yoonkee-blog",
+    "name": "yoonkee-blog",
+    "summary": "yoonkee-blog",
+    "title": "yoonkee-blog",
+    "description": "本博客网站的开源地址",
+    "category": "web",
+    "tags": [
+      "TypeScript"
+    ],
+    "repo": "yoonkee-blog",
+    "stars": 0,
+    "language": "JavaScript",
+    "featured": true,
+    "poster": "/posters/yoonkee-blog-6149.svg"
+  },
+  {
+    "slug": "apei",
+    "name": "apei",
+    "summary": "An educational multi-agent application built for practice",
+    "title": "An educational multi-agent application built for practice",
+    "description": "An educational multi-agent application built for practice",
+    "category": "agent",
+    "tags": [
+      "TypeScript"
+    ],
+    "repo": "apei",
+    "stars": 0,
+    "language": "TypeScript",
+    "featured": true,
+    "poster": "/posters/local-rag.svg"
+  }
+]

@@ -1,0 +1,791 @@
+/* ──── IP 检测：原创「天光票根标本卡」+ 平级无嵌套 Bento 模块面板 ──── */
+
+.ip-top-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.ip-bar {
+  position: relative;
+  z-index: 26;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--paper-strong);
+  border: 1px solid var(--stroke);
+}
+.ip-bar-input {
+  height: 34px;
+  width: 162px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  outline: none;
+}
+.ip-bar-input::placeholder {
+  font-family: var(--sans);
+  color: var(--ink-faint);
+}
+.ip-bar-btn {
+  height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  cursor: var(--yk-cur-pointer, pointer);
+  transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out);
+}
+.ip-bar-btn:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.ip-bar-btn.is-primary {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-weight: 550;
+}
+.ip-bar-btn[aria-pressed="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.ip-meta-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.ip-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0f766e;
+  flex: none;
+}
+html[data-ink="light"] .ip-pulse { background: #34d399; }
+.ip-pulse.is-busy {
+  background: #d97706;
+  animation: ipBlink 1s ease-in-out infinite;
+}
+@keyframes ipBlink {
+  50% { opacity: 0.25; }
+}
+
+/* ──── 平级 Bento 网格骨架 ──── */
+.ip-bento-top {
+  position: relative;
+  z-index: 26;
+  display: grid;
+  grid-template-columns: 1.24fr 0.76fr;
+  gap: 18px;
+  margin-top: 12px;
+  align-items: stretch;
+}
+.ip-bento-full {
+  position: relative;
+  z-index: 26;
+  margin-top: 18px;
+}
+.ip-bento-bottom {
+  position: relative;
+  z-index: 26;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+  align-items: start;
+}
+
+/* ──── 核心原创：「天光票根标本卡（Skyline Specimen Ticket）」 ──── */
+.ip-share-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ip-badge-card {
+  --tc-ink: #fbf8f3;
+  --tc-soft: rgba(251, 248, 243, 0.74);
+  --tc-faint: rgba(251, 248, 243, 0.45);
+  --tc-dash: rgba(255, 255, 255, 0.15);
+  --tc-tick-off: rgba(255, 255, 255, 0.13);
+  --tc-accent: #5eead4;
+  --tc-dot: #34d399;
+
+  position: relative;
+  flex: 1;
+  border-radius: 24px;
+  padding: 24px 28px 20px;
+  color: var(--tc-ink);
+  background:
+    radial-gradient(240px 160px at 86% 16%, rgba(96, 165, 250, 0.22), transparent 72%),
+    radial-gradient(220px 150px at 18% 92%, rgba(244, 180, 140, 0.14), transparent 72%),
+    linear-gradient(135deg, #131829 0%, #1b1c2e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 20px 44px rgba(10, 12, 24, 0.24);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* 两侧票根半圆内凹切口（左右各占 51% 无重叠拼合，全浏览器零兼容差异透出真实天空背景） */
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0 54.5%, transparent 9.5px, #000 10px),
+    radial-gradient(circle 10px at 100% 54.5%, transparent 9.5px, #000 10px);
+  -webkit-mask-size: 51% 100%;
+  -webkit-mask-position: left, right;
+  -webkit-mask-repeat: no-repeat;
+  mask-image:
+    radial-gradient(circle 10px at 0 54.5%, transparent 9.5px, #000 10px),
+    radial-gradient(circle 10px at 100% 54.5%, transparent 9.5px, #000 10px);
+  mask-size: 51% 100%;
+  mask-position: left, right;
+  mask-repeat: no-repeat;
+}
+
+.ip-badge-card.is-day-card {
+  --tc-ink: #1c1916;
+  --tc-soft: rgba(28, 25, 22, 0.70);
+  --tc-faint: rgba(28, 25, 22, 0.44);
+  --tc-dash: rgba(28, 25, 22, 0.14);
+  --tc-tick-off: rgba(28, 25, 22, 0.11);
+  --tc-accent: #0f766e;
+  --tc-dot: #10b981;
+
+  background:
+    radial-gradient(250px 170px at 88% 15%, rgba(165, 216, 255, 0.52), transparent 72%),
+    radial-gradient(230px 160px at 16% 94%, rgba(253, 214, 186, 0.46), transparent 72%),
+    linear-gradient(135deg, #fcfbf8 0%, #f3f6fb 100%);
+  border-color: rgba(28, 25, 22, 0.11);
+  box-shadow:
+    0 2px 4px rgba(20, 16, 24, 0.04),
+    0 18px 40px rgba(20, 16, 24, 0.09);
+}
+
+.ip-tc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--tc-faint);
+}
+.ip-tc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.ip-tc-brand i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tc-dot);
+}
+.ip-tc-date {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+.ip-tc-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+}
+.ip-tc-main {
+  min-width: 0;
+}
+.ip-tc-ip-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ip-tc-ip {
+  font-family: var(--mono);
+  font-size: clamp(22px, 2.7vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  word-break: break-all;
+}
+.ip-tc-copy {
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tc-dash);
+  background: transparent;
+  color: var(--tc-soft);
+  font-size: 11px;
+  cursor: var(--yk-cur-pointer, pointer);
+  flex: none;
+}
+.ip-tc-copy:hover {
+  color: var(--tc-ink);
+}
+.ip-tc-loc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  font-size: 14px;
+  color: var(--tc-soft);
+}
+.ip-tc-traits {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tc-accent);
+}
+
+.ip-tc-score {
+  text-align: right;
+  flex: none;
+}
+.ip-tc-score-num {
+  display: block;
+  font-family: var(--serif);
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: var(--tc-accent);
+  font-variant-numeric: tabular-nums;
+}
+.ip-tc-score-label {
+  display: block;
+  margin-top: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tc-soft);
+}
+.ip-tc-score-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--tc-faint);
+}
+
+/* 票根中腰虚线齿孔线 */
+.ip-tc-perf {
+  margin: 18px -12px 16px;
+  border-top: 1.5px dashed var(--tc-dash);
+}
+
+/* 票根下半部三栏精密副券 */
+.ip-tc-stub {
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr 1fr;
+  gap: 14px;
+}
+.ip-tc-col-k {
+  display: block;
+  font-size: 11px;
+  color: var(--tc-faint);
+  margin-bottom: 4px;
+}
+.ip-tc-col-v {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ip-tc-col-v.mono {
+  font-family: var(--mono);
+}
+.ip-tc-col-s {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--tc-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ip-tc-ai-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--tc-soft);
+}
+.ip-tc-ai-dots span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ip-tc-ai-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* 票根底栏：客户端 + 20 格相机曝光刻度尺 + 站点签名 */
+.ip-tc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 11.5px;
+  color: var(--tc-faint);
+}
+.ip-tc-ticks {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3.5px;
+  height: 10px;
+}
+.ip-tc-ticks i {
+  width: 2.5px;
+  height: 6.5px;
+  border-radius: 1px;
+  background: var(--tc-tick-off);
+}
+.ip-tc-ticks i:nth-child(5n) {
+  height: 10px;
+}
+.ip-tc-ticks i.is-lit {
+  background: var(--tc-accent);
+}
+.ip-tc-domain {
+  font-family: var(--mono);
+}
+
+/* 卡片下方导出操作按钮 */
+.ip-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ip-act-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke-strong);
+  background: var(--paper-strong);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: var(--yk-cur-pointer, pointer);
+}
+.ip-act-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.ip-act-btn.is-solid {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border-color: transparent;
+}
+.ip-act-btn:disabled {
+  opacity: 0.5;
+  cursor: var(--yk-cur-not-allowed, not-allowed);
+}
+
+/* ──── 平级 Bento 毛玻璃面板（内部零嵌套盒子） ──── */
+.ip-panel {
+  border-radius: 24px;
+  padding: 22px 24px 24px;
+}
+.ip-panel-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--stroke);
+}
+.ip-panel-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.ip-panel-hd h2 {
+  font-family: var(--sans);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.ip-panel-note {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+
+/* 右上面板：AI 服务准入列表 */
+.ip-ai-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ip-ai-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px dashed var(--stroke-strong);
+}
+.ip-ai-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.ip-ai-glyph {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+}
+.ip-status-badge {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+}
+.ip-status-badge.is-green {
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+}
+.ip-status-badge.is-amber {
+  background: rgba(180, 83, 9, 0.14);
+  color: #b45309;
+}
+.ip-status-badge.is-red {
+  background: rgba(220, 38, 38, 0.13);
+  color: #dc2626;
+}
+html[data-ink="light"] .ip-status-badge.is-green { color: #5eead4; background: rgba(94, 234, 212, 0.14); }
+html[data-ink="light"] .ip-status-badge.is-amber { color: #fbbf24; background: rgba(245, 158, 11, 0.18); }
+html[data-ink="light"] .ip-status-badge.is-red { color: #f87171; background: rgba(239, 68, 68, 0.18); }
+
+.ip-env-facts {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.ip-env-fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ip-env-fact span:first-child {
+  color: var(--ink-faint);
+}
+
+/* 中部通栏：网关暴露面三视角 */
+.ip-seg-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.ip-seg-tab {
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: var(--yk-cur-pointer, pointer);
+}
+.ip-seg-tab.is-active {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+}
+
+.ip-narrative {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.9;
+}
+.ip-u {
+  text-decoration: none;
+  font-weight: 600;
+  padding-bottom: 2px;
+  border-bottom: 2px solid currentColor;
+}
+.ip-u.u-edge { border-bottom-color: #ea580c; }
+.ip-u.u-db { border-bottom-color: #2563eb; }
+.ip-u.u-ua { border-bottom-color: #0f766e; }
+.ip-u.u-rtc { border-bottom-color: #7c3aed; }
+html[data-ink="light"] .ip-u.u-edge { border-bottom-color: #fb923c; }
+html[data-ink="light"] .ip-u.u-db { border-bottom-color: #60a5fa; }
+html[data-ink="light"] .ip-u.u-ua { border-bottom-color: #5eead4; }
+html[data-ink="light"] .ip-u.u-rtc { border-bottom-color: #a78bfa; }
+
+.ip-source-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+.ip-source-key span {
+  padding-bottom: 1px;
+  border-bottom: 2px solid transparent;
+}
+.ip-source-key .u-edge { border-bottom-color: #ea580c; }
+.ip-source-key .u-db { border-bottom-color: #2563eb; }
+.ip-source-key .u-ua { border-bottom-color: #0f766e; }
+.ip-source-key .u-rtc { border-bottom-color: #7c3aed; }
+
+.ip-hops {
+  display: grid;
+  grid-template-columns: 1fr auto 1.1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.ip-hop {
+  padding-left: 12px;
+  border-left: 2px solid var(--stroke-strong);
+}
+.ip-hop-step {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+.ip-hop strong {
+  display: block;
+  font-size: 14.5px;
+  margin: 3px 0;
+}
+.ip-hop p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.ip-hop-arrow {
+  color: var(--ink-faint);
+  font-family: var(--mono);
+}
+
+.ip-raw-wrap {
+  position: relative;
+}
+.ip-raw-pre {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #131829;
+  color: #e6edf3;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-x: auto;
+  max-height: 280px;
+}
+.ip-raw-copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f6fa;
+  font-size: 12px;
+  cursor: var(--yk-cur-pointer, pointer);
+}
+
+/* 底部双栏明细与图形进度尺（零嵌套盒） */
+.ip-dl {
+  margin: 0;
+}
+.ip-dl-row {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--stroke-strong);
+  font-size: 13.5px;
+}
+.ip-dl-row:first-child { padding-top: 0; }
+.ip-dl-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.ip-dl-row dt { color: var(--ink-faint); font-size: 12.5px; }
+.ip-dl-row dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.ip-dl-main.mono { font-family: var(--mono); font-size: 12.5px; }
+.ip-ext { color: var(--ink); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+.ip-ext:hover { text-decoration: underline; }
+
+.ip-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ip-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ip-bar-head strong {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.ip-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  margin: 6px 0 4px;
+  overflow: hidden;
+}
+.ip-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.45s var(--ease-out);
+}
+.ip-bar-sub { font-size: 12px; color: var(--ink-faint); }
+
+.ip-ratio-split {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--stroke-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ip-dual-track {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  margin-top: 6px;
+}
+.ip-scale-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+.ip-scale-5 span {
+  text-align: center;
+  font-size: 11px;
+  padding: 3px 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink-faint);
+}
+.ip-scale-5 span.is-on {
+  background: rgba(15, 118, 110, 0.15);
+  color: #0f766e;
+  font-weight: 700;
+}
+.ip-scale-5 span.is-on.is-warn {
+  background: rgba(180, 83, 9, 0.16);
+  color: #b45309;
+}
+html[data-ink="light"] .ip-scale-5 span.is-on { color: #5eead4; background: rgba(94, 234, 212, 0.16); }
+html[data-ink="light"] .ip-scale-5 span.is-on.is-warn { color: #fbbf24; background: rgba(245, 158, 11, 0.2); }
+
+.ip-tone-green { color: #0f766e; font-weight: 600; }
+.ip-tone-amber { color: #b45309; font-weight: 600; }
+.ip-tone-red { color: #dc2626; font-weight: 600; }
+html[data-ink="light"] .ip-tone-green { color: #5eead4; }
+html[data-ink="light"] .ip-tone-amber { color: #fbbf24; }
+html[data-ink="light"] .ip-tone-red { color: #f87171; }
+
+.ip-flag-svg {
+  display: inline-block;
+  vertical-align: -2px;
+  border-radius: 2.5px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  flex: none;
+}
+
+.ip-skel {
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 6%, transparent) 25%,
+    color-mix(in srgb, var(--ink) 11%, transparent) 50%,
+    color-mix(in srgb, var(--ink) 6%, transparent) 75%
+  );
+  background-size: 200% 100%;
+  animation: ipShimmer 1.4s infinite;
+}
+@keyframes ipShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (max-width: 960px) {
+  .ip-bento-top,
+  .ip-bento-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ip-hops {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ip-hop-arrow { display: none; }
+}
+
+@media (max-width: 600px) {
+  .ip-bar { width: 100%; border-radius: 14px; padding: 6px; }
+  .ip-bar-input { flex: 1; min-width: 110px; }
+  .ip-badge-card { padding: 20px 18px 18px; }
+  .ip-tc-stub { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ip-tc-ticks { display: none; }
+  .ip-panel { padding: 18px; }
+}

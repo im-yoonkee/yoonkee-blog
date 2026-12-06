@@ -1,0 +1,11 @@
+---
+interface Props {
+  title?: string;
+}
+const { title = "记一笔" } = Astro.props;
+---
+
+<aside class="callout">
+  <p class="callout-kicker">{title}</p>
+  <div><slot /></div>
+</aside>

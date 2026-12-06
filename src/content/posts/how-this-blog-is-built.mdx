@@ -1,0 +1,133 @@
+---
+title: 这个博客是怎么搭起来的：从实时天色、液态玻璃到零数据库后台
+description: 记录 yoonkee.com 的技术选型与组件拆解：Astro 7 静态底座、全天候对比度天空、Glisse 折射透镜、双模播放器与基于 GitHub 的内容流。
+date: 2026-12-06
+updated: 2026-12-06
+category: project
+tags:
+  - Astro
+  - TypeScript
+  - Web
+  - 工具
+---
+
+import Callout from "../../components/Callout.astro";
+
+建站初期我只挑了几个最简单的静态零件，后来往这个壳子里陆陆续续补齐了完整的体验：跟着时间渐变并自动校准对比度的天空、带真实边缘折射的液态玻璃导航与抽屉、支持本地音频与 Spotify 双引擎切换的左下角播放器、全站双向中英自动互译、昼夜自适应定制光标、单行链接自动展开卡片，还有一个不依赖任何数据库的在线写作后台。趁着结构稳定下来，干脆写一篇完整的拆解，把这套站点的技术栈、组件边界和踩过的坑留在仓库里。
+
+源码全部公开在下面的仓库，线上站点直接由 `main` 分支自动构建部署：
+
+https://github.com/im-yoonkee/yoonkee-blog
+
+## 整体底座：Astro 7 静态生成 + Cloudflare Workers
+
+个人博客最怕两件事：一是为一篇几百字的笔记加载几百 KB 的前端运行时，二是维护一台半年不登录就会过期报错的数据库服务器。所以我把整个站点拆成了很轻的三层：
+
+<figure>
+  <img src="/images/blog-architecture.svg" width="880" height="480" alt="博客三层架构：GitHub 内容源与 OAuth 写作后台、Astro 7 构建期静态管线、Cloudflare Workers 边缘运行与浏览器交互岛屿。" loading="lazy" decoding="async" />
+  <figcaption>三层边界：内容全部落盘为仓库里的纯文本文件，构建期完成重活，线上只保留极薄的边缘路由与按需水合的交互岛屿。</figcaption>
+</figure>
+
+底层是 **Astro 7** 的静态输出（SSG）配合 `ClientRouter` 视图过渡。所有文章（`src/content/posts`）、[关于页](/about)与[项目列表](/projects)在构建时就已经编译成纯静态 HTML，正文区域零框架负担。只有真正需要复杂状态和手势的顶栏/底栏导航、三张底部抽屉和项目分类筛选器，才作为 **React 19** 岛屿按需挂载。
+
+线上托管用的是 **Cloudflare Workers + Static Assets**。绝大部分静态资源直接从边缘节点返回，只有少量动态接口会进入同域 Worker 脚本（`scripts/cms-oauth-worker.js`）：
+
+- `/api/auth` 与 `/api/callback`：负责 `/admin` 在线写作台的 GitHub OAuth 握手，拿到令牌后由前端直接通过 GitHub API 读写仓库文件；
+- `/api/translate`：同域边缘双向神经翻译网关（内置代码块与内联标签占位保护，配合 Cloudflare Edge Cache 与本地缓存实现全站中英文自动互译）；
+- `/api/ip-intel`：为站内的 [IP 检测工具](/tools/ip) 并发聚合多源 ASN、WHOIS 注册局与原生宽带判定数据；
+- `/giscus/*`：为评论区自定义主题样式表注入跨域响应头（CORS），供 `giscus.app` 的 iframe 安全加载。
+
+<Callout title="零数据库取舍">
+文章写完点保存，本质上就是向 GitHub 提交一次 Commit；后台上传无损音频，也会先在浏览器里通过 <code>@breezystack/lamejs</code> 编码压缩成轻量 MP3 再推入仓库。没有独立数据库，意味着即使哪天换托管平台，<code>git clone</code> 下来依然是完整的站点。
+</Callout>
+
+## 跟着时间走的天空，和 4.6:1 的对比度底线
+
+打开网站最先看到的背景不是一张静态壁纸，而是一段内联在 `<head>` 里的零依赖脚本 `sky.js`。它用一天 `1440` 分钟里的多组关键帧驱动 CSS `@property` 自定义属性，在 `oklab` 色彩空间里平滑插值出天顶、中天与地平线三段渐变，再配合 `celestial.js` 摆放太阳、月亮、云层，以及右下角那只会跟着时间伸懒腰、干活、看夕阳和打呼噜的陪伴小猫。
+
+动态背景最容易翻车的地方是文字可读性——黄昏或破晓的过渡色很容易让正文发灰。为了不靠肉眼逐分钟试色，`sky.js` 在每次计算天色时都会跑一轮闭环校准：
+
+```js ln
+function harden(frame, w, h, lock) {
+  var report = evaluate(frame, w, h, lock || null);
+  var text = lock || report.text;
+  var guard = 0;
+  // 采样画布 8 个位置与卡片叠色，最坏对比度低于 4.6:1 时自动推亮或压暗背景
+  while ((report.worst < 4.6 || (text === "dark" && luminance(frame.zenith) < 0.45)) && guard < 14) {
+    if (text === "dark") {
+      frame.zenith = mix(frame.zenith, DAY.zenith, 0.42);
+      frame.mid = mix(frame.mid, DAY.mid, 0.42);
+      frame.horizon = mix(frame.horizon, DAY.horizon, 0.42);
+    } else {
+      frame.zenith = pushRgb(frame.zenith, -1, 0.2);
+      frame.mid = pushRgb(frame.mid, -1, 0.2);
+      frame.horizon = pushRgb(frame.horizon, -1, 0.2);
+    }
+    report = evaluate(frame, w, h, text);
+    guard++;
+  }
+  return report;
+}
+```
+
+每次构建前，`pnpm check:sky` 还会在桌面端与移动端视口尺寸下扫描全天时段，确保任意时刻文字与背景的最坏对比度都不低于 WCAG AA 的 `4.6:1`。
+
+<figure>
+  <img src="/images/blog-sky-contrast.webp" width="1600" height="540" alt="左侧为正午晴空浅色纸面模式，右侧为午夜星空深色模式并展开天色调节抽屉。" loading="lazy" decoding="async" />
+  <figcaption>左：正午晴空与深色墨迹；右：午夜星空与天色调节抽屉。切换背景天色时，首页右侧时钟依然独立显示访客当前的真实本地时间。</figcaption>
+</figure>
+
+这里还修过一个很有意思的细节：点右上角的太阳/月亮按钮（或首页大时钟）会弹出天色抽屉，允许把背景切到“正午”“午夜”或任意自定义分钟。早期我把首页时钟和背景虚拟分钟绑在了同一个变量上，结果一开“正午”模式，网页时间就停在了 `12:04`。后来把 `paint()`（渲染天色）与 `paintChrome()`（每秒轮询本地 `Date` 更新时钟与问候语）彻底拆开，背景可以随便调去深夜看星星，网站时间照样准点走。
+
+## 液态玻璃只给控件，正文留给实底纸面
+
+做视觉改版时我给自己定了一条硬规矩：**绝不在长文底下铺毛玻璃**。透出云彩和星光的半透明底板看三秒很新鲜，读三千字只会眼花。所以全站把界面严格分成了两层：
+
+- **阅读层（道林纸实卡 / 夜色实卡）**：文章正文卡（`.prose-card`）采用高不透明度低眩光实色纸面，配合 `Source Serif 4` 与思源屏显字体，保证纯粹的阅读对比度；
+- **功能控件层（Liquid Glass）与昼夜光标**：悬浮导航栏、分段切换器、天色渐变滑块与底部抽屉才使用光学折射材质；同时桌面端配有跟随昼夜天色自动切换深浅的定制鼠标光标。
+
+这套光学控件基于 **Glisse** 组件库深度定制。和普通的 `backdrop-filter: blur()` 不同，它在客户端用隐藏 `<canvas>` 预渲染圆角胶囊边缘的法线位移贴图，注入 SVG `<filter>` 的 `<feDisplacementMap>` 与色散通道里。手指或鼠标按住导航胶囊拖动时，抬起的透明凸透镜会实时折射并放大底下的蓝色选中态文字。
+
+<figure>
+  <img src="/images/blog-glass-components.webp" width="1600" height="600" alt="左侧为傍晚霞光下展开的双模音乐播放器抽屉，右侧为移动端底部液态玻璃标签栏与全文搜索抽屉。" loading="lazy" decoding="async" />
+  <figcaption>左：桌面端音乐播放器抽屉（MusicSheet）；右：手机端底部可卷收液态玻璃标签栏（TabBar）与 ⌘K 搜索抽屉（SearchSheet）。</figcaption>
+</figure>
+
+响应式导航和三张全局抽屉都围绕这套组件收口：
+
+1. **双端自适应导航（`SiteChrome.tsx`）**：桌面端（`≥ 768px`）渲染顶部三段式 `Toolbar`；手机端切换为固定在左下角的图标 `TabBar`，向下滚动阅读时自动“卷铺盖”收拢成单枚胶囊，上滑或轻点立即展开，右下角配独立的搜索与调光圆钮。
+2. **全局搜索抽屉（`SearchSheet.tsx`）**：支持 `⌘K` / `Ctrl+K` 唤起，高度随命中结果自适应；在手机上监听 `window.visualViewport`，软键盘弹出时整张抽屉自动抬升到键盘上方，不会被遮挡（独立页面版见 [全文搜索](/search)）。
+3. **天色抽屉（`SkySheet.tsx`）**：用四段等宽 `SegmentedControl` 加一条原创全天色渐变轨道的折射放大 `Slider`，拖动滑块时凸透镜里放大的就是日出到日落的渐变色带本身。
+
+## 左下角的双模播放器与袅袅歌词
+
+左下角那枚小小的音符圆钮（`BgmPlayer.astro` + `MusicSheet.tsx`）通过 Astro 的 `transition:persist="bgm-player"` 跨页持久化——从首页点进文章、再切去项目页，正在放的歌一秒都不会断。
+
+点击圆钮展开 `MusicSheet` 后，可以在两套播放引擎之间无缝切换：
+
+- **站内精选（本地音频引擎）**：播放仓库 `public/audio/` 下的曲目，读取同源 LRC 时间轴；
+- **Spotify 在线流媒体引擎**：基于纯前端 Web Crypto PKCE 授权接入 Spotify Web Playback SDK，会员账号登录后可以直接在博客里拉取并播放自己的歌单。
+
+歌词的呈现我没有做成占地方的滚动列表，而是放在左下角圆钮正上方的一块透明舞台（`.bgm-lyric-stage`），加载了「霞鹜文楷」字体，让当前唱到的那句词像烟囱里升起的轻烟一样无框浮现、缓缓上飘淡出，全程 `pointer-events: none`，鼠标点穿过去依然能正常选字和翻页。
+
+## 写作管线、单行链接展开与极简评论区
+
+为了让写文章这件事本身足够顺手，我在 Astro 的 Markdown / MDX 编译管线里挂了几个自研插件：
+
+- **单行链接自动展开（`src/lib/unfurl.ts`）**：就像本文开头看到的那两张卡片一样——只要在正文里单独一行放一个 URL，构建期插件就会自动识别类型：站内 `/posts/*` 路径直接读取本地 Frontmatter 渲染成站内互引卡；GitHub 仓库链接拉取语言、Star 与简介；`x.com` 推文链接通过公开接口解析正文、嵌套引用推文（Quote）并自动挑选 `≤ 3.6Mbps` 的 720p MP4 视频流；解析结果落盘缓存在 `src/data/unfurl-cache.json` 中，避免每次构建重复请求外网。
+- **代码高亮与自动封面**：代码块由 **Shiki** 渲染亮/暗双主题，围栏后加 `ln` 即开启行号，顶部自动包裹语言标签与复制按钮；每篇文章还会通过 **Satori + `@resvg/resvg-js`** 在构建期生成一张排版一致的专属 PNG OpenGraph 分享卡（`/og/posts/[slug].png`）。
+- **中文静态全文检索**：构建末尾执行 `pagefind --site dist --force-language zh`，强制按中文分词建立静态索引，无需后端搜索服务。
+- **极简分割线 Giscus 评论区（`Comments.astro`）**：复用 GitHub Discussions 做存储与反垃圾，关掉了顶栏表情统计，并手写了 `/giscus/light.css` 与 `/giscus/dark.css` 两份主题。评论区与相邻文章导航在正文卡片下方通过简洁的水平分割线自然承接；当天空切入夜晚或切换中英文时，主页面通过 `postMessage` 通知 iframe 无刷新热切换主题与界面语言。
+
+## 开发过程中踩过的几个真坑
+
+把这么多动态特性（视图过渡、SVG 光学滤镜、原生 `<dialog>` 顶层抽屉、响应式单双栏）揉进同一个站点里，不可避免会撞上浏览器内核的边界情况。下面这四个坑是最值得记一笔的：
+
+| 现象 | 起初的误判 | 真正的原因与修法 |
+| --- | --- | --- |
+| 首页导航折射正常，切一次页后整排文字全变蓝且无折射 | React 状态没同步 | Astro `ClientRouter` 换页替换整个 `<body>`，把 Glisse 挂在 `body` 下的隐藏 SVG `<filter>` 删掉了，而持久化的导航栏仍指着旧滤镜 ID。修法是在 `astro:before-swap` 把滤镜节点迁入 `e.newDocument.body`，并在渲染层补上 `!filter.isConnected` 重建判断。 |
+| 电脑端 Chrome 缩成手机宽度，导航栏没有透镜效果，真机却有 | 桌面端缺少 Touch 事件 | Windows 系统设置关闭了“透明/动画效果”，触发了组件库内部的 `prefers-reduced-transparency` 纯白降级分支。通过 `pnpm patch` 解耦该降级判断后，双端光学表现完全一致。 |
+| 手机上打开抽屉直接触发路由跳转时页面偶发卡死 | 事件冒泡阻止了点击 | 原生 `<dialog>` 处于浏览器 Top Layer 时若直接启动 View Transition，会在部分 WebKit 内核上锁死交互。监听 `astro:before-preparation` 同步调用 `dialog.close()` 即可根治。 |
+| 不写二级标题的短文（如随笔推文），正文和卡片挤在左边不对称 | 推文卡片样式写歪了 | 无目录时左侧 `200px` 目录列移除，外层卡片从 `892px` 撑满到了 `1120px`，而内部段落仍受 `40em` 限宽靠左。将无目录文章页整体收敛为 `--wrap: 820px` 居中单栏，并让卡片内块元素对齐卡片内边距，内外就严丝合缝了。 |
+
+折腾完这一圈，最满意的其实不是某一个炫技的滤镜，而是整套系统依然保持着静态站点的克制：打开控制台没有乱七八糟的第三方追踪请求，断掉外网依然能本地构建预览，所有文字、配置和配图都安安静静躺在同一个 Git 仓库里。以后有新的实验想法，就继续往这个院子里添砖加瓦。

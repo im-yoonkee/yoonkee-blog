@@ -1,0 +1,104 @@
+---
+import Base from "../../layouts/Base.astro";
+import { site } from "../../config";
+import toolsData from "../../data/tools.json";
+
+interface ToolItem {
+  slug: string;
+  href: string;
+  name: string;
+  category?: string;
+  description: string;
+}
+
+const tools = (toolsData as ToolItem[]) || [];
+const pagesMap = site.pages as Record<string, { title?: string; lead?: string }> | undefined;
+const pageTitle = pagesMap?.tools?.title || "工具箱";
+const pageLead = pagesMap?.tools?.lead ?? "平时顺手写的小工具，打开就能用。";
+---
+
+<Base title={pageTitle} description={pageLead || site.description}>
+  <main id="content" class="wrap" data-pagefind-body>
+    <h1 class="page-title" data-pagefind-meta="title">{pageTitle}</h1>
+    <span class="sr" data-pagefind-meta="kind">工具</span>
+    {pageLead && <p class="page-lead">{pageLead}</p>}
+
+    <div class="tool-deck" data-stagger>
+      {
+        tools.map((tool) => {
+          const isExternal = /^https?:\/\//i.test(tool.href);
+          return (
+            <a
+              class="feature glass card tool-item"
+              href={tool.href}
+              target={isExternal ? "_blank" : undefined}
+              rel={isExternal ? "noopener noreferrer" : undefined}
+            >
+              <div class="tool-item-inner">
+                <div class="feature-top">
+                  <span class="badge">{tool.category || "工具"}</span>
+                  <span class="tool-num">{tool.href}</span>
+                </div>
+                <div class="tool-item-copy">
+                  <h2>{tool.name}</h2>
+                  <p>{tool.description}</p>
+                </div>
+              </div>
+            </a>
+          );
+        })
+      }
+    </div>
+  </main>
+</Base>
+
+<style>
+  .tool-deck {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 36px;
+  }
+  .tool-item {
+    min-height: 224px;
+    display: flex;
+  }
+  .tool-item-inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px 26px 26px;
+    gap: 32px;
+  }
+  .tool-num {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .tool-item-copy h2 {
+    font-size: clamp(26px, 2.2vw, 32px);
+    letter-spacing: -0.03em;
+    margin: 0;
+  }
+  .tool-item-copy p {
+    margin: 10px 0 0;
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    line-height: 1.68;
+    max-width: 30em;
+  }
+  @media (max-width: 760px) {
+    .tool-deck {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 26px;
+    }
+    .tool-item {
+      min-height: 188px;
+    }
+    .tool-item-inner {
+      padding: 20px 22px 24px;
+    }
+  }
+</style>

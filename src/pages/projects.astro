@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import ProjectFilters from "../components/ProjectFilters";
+import { site } from "../config";
+import { loadProjects } from "../lib/projects";
+import { projectFilters } from "../data/projects";
+
+const projects = await loadProjects();
+const filterItems = projectFilters.map((item) => ({
+  id: item.id,
+  label: item.label,
+  count:
+    item.id === "all"
+      ? projects.length
+      : projects.filter((project) => project.category === item.id).length,
+}));
+const pageTitle = site.pages?.projects?.title || "项目";
+const pageLead = site.pages?.projects?.lead || "";
+---
+
+<Base title={pageTitle} description={pageLead || site.description}>
+  <main id="content" class="wrap" data-pagefind-body>
+    <h1 class="page-title" data-pagefind-meta="title">{pageTitle}</h1>
+    <span class="sr" data-pagefind-meta="kind">{pageTitle}</span>
+    {pageLead && <p class="page-lead">{pageLead}</p>}
+    <ProjectFilters client:load items={filterItems} />
+    <div class="project-grid" data-stagger>
+      {projects.map((project, index) => <ProjectCard project={project} eager={index < 3} />)}
+    </div>
+  </main>
+</Base>

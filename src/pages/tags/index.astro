@@ -1,0 +1,29 @@
+---
+import Base from "../../layouts/Base.astro";
+import { site } from "../../config";
+import { tagCounts, tagHref } from "../../lib/content";
+
+const tags = await tagCounts();
+const pageTitle = site.pages?.tags?.title || "标签";
+const pageLead = site.pages?.tags?.lead || "";
+---
+
+<Base title={pageTitle} description={pageLead || site.description}>
+  <main id="content" class="wrap" data-pagefind-body>
+    <h1 class="page-title" data-pagefind-meta="title">{pageTitle}</h1>
+    <span class="sr" data-pagefind-meta="kind">{pageTitle}</span>
+    {pageLead && <p class="page-lead">{pageLead}</p>}
+    <ul class="tag-cloud">
+      {
+        tags.map(([tag, count]) => (
+          <li>
+            <a href={tagHref(tag)}>
+              {tag}
+              <span>{count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Base>

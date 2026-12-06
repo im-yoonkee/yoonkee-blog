@@ -1,0 +1,141 @@
+---
+import { render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import Comments from "../../components/Comments.astro";
+import { site } from "../../config";
+import { getPosts, neighbors, postHref, tagHref } from "../../lib/content";
+import { formatDate, isoDate } from "../../lib/format";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter(
+  (heading) =>
+    (heading.depth === 2 || heading.depth === 3) &&
+    heading.text !== "注" &&
+    !heading.slug.includes("footnote"),
+);
+const { newer, older } = await neighbors(post.id);
+const canonical = new URL(postHref(post.id), site.url).href;
+const image = new URL(`/og/posts/${post.id}.png`, site.url).href;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.date.toISOString(),
+  dateModified: (post.data.updated ?? post.data.date).toISOString(),
+  inLanguage: "zh-CN",
+  keywords: post.data.tags.join(", "),
+  author: { "@type": "Person", name: site.author.name, url: site.social.github },
+  mainEntityOfPage: canonical,
+  image,
+  wordCount: (post.body ?? "").length,
+};
+---
+
+<Base
+  title={post.data.title}
+  description={post.data.description}
+  ogImage={`/og/posts/${post.id}.png`}
+  type="article"
+  published={post.data.date}
+  updated={post.data.updated}
+  tags={post.data.tags}
+  jsonLd={jsonLd}
+  progress
+>
+  <main id="content" class:list={["wrap", "article", { "article-no-toc": toc.length === 0 }]} data-pagefind-body data-progress>
+    <a class="back" href="/posts" data-i18n="post.backAll">← 全部文章</a>
+    <p class="article-meta">
+      <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+      {
+        post.data.tags.length > 0 && (
+          <>
+            <span aria-hidden="true">·</span>
+            {post.data.tags.map((tag) => (
+              <a class="pill" href={tagHref(tag)}>{tag}</a>
+            ))}
+          </>
+        )
+      }
+    </p>
+    <h1 data-pagefind-meta="title">{post.data.title}</h1>
+    <span class="sr" data-pagefind-meta="kind">文章</span>
+    <p class="deck">{post.data.description}</p>
+
+    <div class:list={["article-layout", { "no-toc": toc.length === 0 }]}>
+      {
+        toc.length > 0 && (
+          <aside class="toc toc-desktop" data-toc aria-label="目录">
+            <div class="toc-label" data-i18n="post.toc">目录</div>
+            <ol>
+              <span class="toc-bar" aria-hidden="true"></span>
+              {toc.map((heading) => (
+                <li style={heading.depth === 3 ? "padding-left: 10px" : undefined}>
+                  <a href={`#${heading.slug}`}>{heading.text}</a>
+                </li>
+              ))}
+            </ol>
+          </aside>
+        )
+      }
+      <div class="article-col">
+        <article class="prose-card glass">
+          {
+            toc.length > 0 && (
+              <details class="toc-mobile">
+                <summary data-i18n="post.toc">目录</summary>
+                <nav class="toc" data-toc aria-label="目录">
+                  <ol>
+                    <span class="toc-bar" aria-hidden="true"></span>
+                    {toc.map((heading) => (
+                      <li>
+                        <a href={`#${heading.slug}`}>{heading.text}</a>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              </details>
+            )
+          }
+          <div class="prose">
+            <Content />
+          </div>
+        </article>
+
+        <Comments />
+
+        {
+          (newer || older) && (
+            <nav class="pager" aria-label="相邻文章">
+              {newer && (
+                <a class="pager-item prev" href={postHref(newer.id)}>
+                  <span class="pager-arrow" aria-hidden="true">←</span>
+                  <span class="pager-copy">
+                    <span data-i18n="post.newer">较新的一篇</span>
+                    <strong>{newer.data.title}</strong>
+                  </span>
+                </a>
+              )}
+              {older && (
+                <a class="pager-item next" href={postHref(older.id)}>
+                  <span class="pager-copy">
+                    <span data-i18n="post.older">较早的一篇</span>
+                    <strong>{older.data.title}</strong>
+                  </span>
+                  <span class="pager-arrow" aria-hidden="true">→</span>
+                </a>
+              )}
+            </nav>
+          )
+        }
+      </div>
+    </div>
+  </main>
+</Base>

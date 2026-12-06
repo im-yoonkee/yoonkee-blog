@@ -1,0 +1,17 @@
+{
+  "name": "yoonkee-blog",
+  "main": "./scripts/cms-oauth-worker.js",
+  "compatibility_date": "2026-12-03",
+  // 保留在 Cloudflare 控制台配置的运行时变量与密钥，防止每次部署被覆盖清空
+  "keep_vars": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/giscus/*"],
+    // build.format is unset, so Astro's default is "directory" (dist/<route>/index.html).
+    // trailingSlash is "never": serve those files at /route and redirect /route/ to /route.
+    "html_handling": "drop-trailing-slash",
+    // Unknown paths serve Astro's dist/404.html with status 404.
+    "not_found_handling": "404-page"
+  }
+}

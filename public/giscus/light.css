@@ -1,0 +1,773 @@
+:root,
+main {
+  /* Yoonkee 站点亮色纸面主题变量 */
+  --yk-ink: #1c1916;
+  --yk-ink-soft: rgba(28, 25, 22, 0.74);
+  --yk-ink-muted: rgba(28, 25, 22, 0.52);
+  --yk-ink-faint: rgba(28, 25, 22, 0.42);
+  --yk-accent: #0070ea;
+  --yk-accent-hover: #0062cc;
+  --yk-accent-active: #0054b0;
+  --yk-link: #0070ea;
+  --yk-input-bg: #f2f2f7;
+  --yk-input-bg-focus: #eaeaf1;
+  --yk-tab-pill: #ffffff;
+  --yk-tab-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --yk-hairline: rgba(28, 25, 22, 0.11);
+  --yk-badge-bg: rgba(28, 25, 22, 0.06);
+  --yk-badge-fg: rgba(28, 25, 22, 0.54);
+  --yk-popover-bg: #ffffff;
+  --yk-popover-border: rgba(28, 25, 22, 0.1);
+  --yk-popover-shadow: 0 8px 24px rgba(20, 18, 16, 0.12);
+  --yk-code-bg: rgba(28, 25, 22, 0.055);
+
+  /* GitHub Primer 语法高亮（亮色） */
+  --color-prettylights-syntax-comment: #6e7781;
+  --color-prettylights-syntax-constant: #0550ae;
+  --color-prettylights-syntax-entity: #8250df;
+  --color-prettylights-syntax-storage-modifier-import: #24292f;
+  --color-prettylights-syntax-entity-tag: #116329;
+  --color-prettylights-syntax-keyword: #cf222e;
+  --color-prettylights-syntax-string: #0a3069;
+  --color-prettylights-syntax-variable: #953800;
+}
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../fonts/figtree-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+:host,
+html,
+body,
+main {
+  --font-family-sans: "Figtree", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-family-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-family-default: var(--font-family-sans);
+  font-family: var(--font-family-sans);
+  background: transparent !important;
+  color: var(--yk-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  --color-fg-default: var(--yk-ink);
+  --color-fg-muted: var(--yk-ink-muted);
+  --color-fg-subtle: var(--yk-ink-faint);
+  --color-canvas-default: transparent;
+  --color-canvas-overlay: var(--yk-popover-bg);
+  --color-canvas-inset: var(--yk-input-bg);
+  --color-canvas-subtle: var(--yk-input-bg);
+  --color-border-default: var(--yk-hairline);
+  --color-border-muted: var(--yk-hairline);
+  --color-neutral-muted: var(--yk-code-bg);
+  --color-accent-fg: var(--yk-link);
+  --color-accent-emphasis: var(--yk-accent);
+  --color-accent-muted: color-mix(in srgb, var(--yk-accent) 24%, transparent);
+  --color-accent-subtle: color-mix(in srgb, var(--yk-accent) 10%, transparent);
+  --color-btn-text: var(--yk-ink);
+  --color-btn-bg: var(--yk-input-bg);
+  --color-btn-border: transparent;
+  --color-btn-shadow: none;
+  --color-btn-inset-shadow: none;
+  --color-btn-hover-bg: var(--yk-input-bg-focus);
+  --color-btn-hover-border: transparent;
+  --color-btn-active-bg: var(--yk-input-bg-focus);
+  --color-btn-active-border: transparent;
+  --color-btn-selected-bg: var(--yk-tab-pill);
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: var(--yk-accent);
+  --color-btn-primary-border: transparent;
+  --color-btn-primary-shadow: none;
+  --color-btn-primary-inset-shadow: none;
+  --color-btn-primary-hover-bg: var(--yk-accent-hover);
+  --color-btn-primary-hover-border: transparent;
+  --color-btn-primary-selected-bg: var(--yk-accent-active);
+  --color-btn-primary-disabled-text: rgba(255, 255, 255, 0.65);
+  --color-btn-primary-disabled-bg: color-mix(in srgb, var(--yk-accent) 45%, transparent);
+  --color-btn-primary-disabled-border: transparent;
+  --color-social-reaction-bg-hover: var(--yk-input-bg);
+  --color-social-reaction-bg-reacted-hover: color-mix(in srgb, var(--yk-accent) 16%, transparent);
+}
+
+/* ──── 1. 全局清理：隐藏顶部反应区、内部重复标题与加载动图 ──── */
+.gsc-reactions,
+.gsc-comments > .gsc-header,
+.gsc-loading-image {
+  display: none !important;
+}
+
+.gsc-loading {
+  align-items: flex-start !important;
+  padding: 4px 0 !important;
+  gap: 0 !important;
+}
+
+.gsc-loading-text {
+  text-align: left !important;
+  font-size: 14px !important;
+  color: var(--yk-ink-faint) !important;
+}
+
+.gsc-main,
+.gsc-comments {
+  gap: 16px !important;
+}
+
+/* ──── 2. 零评论空状态：紧凑一行“还没有评论”紧接输入框，不留大片空白 ──── */
+.gsc-comments:has(> .gsc-timeline.hidden) {
+  gap: 12px !important;
+}
+
+.gsc-comments > .gsc-timeline.hidden {
+  display: block !important;
+  order: -1;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.gsc-comments > .gsc-timeline.hidden::before {
+  content: "还没有评论";
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--yk-ink-muted);
+}
+
+/* ──── 3. 输入区：iOS 浅灰无描边圆角框、单行静默态与点进展开态 ──── */
+.gsc-comment-box,
+.gsc-comment-box:not(.gsc-comment-box-is-reply) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 彻底移除 Aa 等宽切换与 Markdown 语法徽标底栏 */
+.gsc-comment-box-md-toolbar,
+.gsc-comment-box-textarea-extras,
+.gsc-comment-box-markdown-hint {
+  display: none !important;
+}
+
+.gsc-comment-box-main {
+  margin: 0 !important;
+}
+
+.gsc-comment-box-write {
+  position: relative;
+  background: var(--yk-input-bg) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  transition: background-color 0.18s ease;
+}
+
+.gsc-comment-box-write:focus-within {
+  background: var(--yk-input-bg-focus) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.gsc-comment-box-textarea {
+  display: block;
+  width: 100%;
+  min-height: 104px !important;
+  padding: 11px 14px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+  color: var(--yk-ink) !important;
+  outline: none !important;
+  resize: none !important;
+  transition: min-height 0.18s ease, height 0.18s ease;
+}
+
+.gsc-comment-box-textarea:disabled {
+  cursor: default !important;
+  opacity: 1 !important;
+}
+
+/* 统一自定义占位符文案为“写评论…”（屏蔽默认无省略号或未登录占位字） */
+.gsc-comment-box-textarea::placeholder {
+  color: transparent !important;
+}
+
+.gsc-comment-box-write:has(.gsc-comment-box-textarea:placeholder-shown)::after {
+  content: "写评论…";
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--yk-ink-muted);
+  pointer-events: none;
+}
+
+.gsc-comment-box-is-reply .gsc-comment-box-write:has(.gsc-comment-box-textarea:placeholder-shown)::after {
+  content: "写回复…";
+}
+
+/* 平时静默收起态：只显示单行 42px“写评论…”，隐藏输入/预览 Tab 及已登录空提交栏 */
+.gsc-comment-box:not(:focus-within):not(:has(.gsc-comment-box-preview)):has(.gsc-comment-box-textarea:placeholder-shown) .gsc-comment-box-tabs {
+  display: none !important;
+}
+
+.gsc-comment-box:not(:focus-within):not(:has(.gsc-comment-box-preview)):has(.gsc-comment-box-textarea:placeholder-shown) .gsc-comment-box-textarea {
+  min-height: 42px !important;
+  height: 42px !important;
+  max-height: 42px !important;
+  padding: 10px 14px !important;
+  resize: none !important;
+  overflow: hidden !important;
+}
+
+.gsc-comment-box:not(:focus-within):not(:has(.gsc-comment-box-preview)):has(.gsc-comment-box-textarea:placeholder-shown) .gsc-comment-box-write::after {
+  top: 50%;
+  transform: translateY(-50%);
+  line-height: 1;
+}
+
+.gsc-comment-box:not(:focus-within):not(:has(.gsc-comment-box-preview)):has(.gsc-comment-box-textarea:placeholder-shown):not(:has(a.btn-primary)) .gsc-comment-box-bottom {
+  display: none !important;
+}
+
+/* 展开后才出现的「输入 / 预览」轻量分段 Tab */
+.gsc-comment-box-tabs {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  margin: 0 0 8px 0 !important;
+  padding: 0 !important;
+}
+
+.gsc-comment-box-tabs > div:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 !important;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--yk-input-bg);
+}
+
+.gsc-comment-box-tabs button {
+  margin: 0 !important;
+  padding: 4px 12px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  background: transparent !important;
+  color: var(--yk-ink-muted) !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gsc-comment-box-tabs button.color-text-primary {
+  background: var(--yk-tab-pill) !important;
+  color: var(--yk-ink) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--yk-tab-shadow);
+}
+
+.gsc-comment-box-preview {
+  min-height: 104px !important;
+  padding: 11px 14px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--yk-input-bg) !important;
+  font-size: 15px !important;
+}
+
+/* 底部操作区与 #0070EA 实心登录/提交按钮 */
+.gsc-comment-box-bottom {
+  margin: 10px 0 0 0 !important;
+  gap: 8px;
+}
+
+.gsc-comment-box-bottom > button.link-secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  font-size: 12.5px !important;
+  color: var(--yk-ink-faint) !important;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.gsc-comment-box-bottom > button.link-secondary:hover {
+  color: var(--yk-ink-soft) !important;
+}
+
+.gsc-comment-box-buttons .btn {
+  height: 36px;
+  padding: 0 15px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+.gsc-comment-box-buttons .btn-primary {
+  background-color: var(--yk-accent) !important;
+  color: #ffffff !important;
+}
+
+.gsc-comment-box-buttons .btn-primary:hover:not(:disabled) {
+  background-color: var(--yk-accent-hover) !important;
+  text-decoration: none !important;
+}
+
+.gsc-comment-box-buttons .btn-primary:active:not(:disabled) {
+  background-color: var(--yk-accent-active) !important;
+}
+
+/* 未登录按钮：保留小章鱼图标，文案改为“用 GitHub 登录后评论”，彻底去掉 GitHub 绿 */
+.gsc-comment-box-buttons a.btn-primary {
+  margin-left: 0 !important;
+  font-size: 0 !important;
+  gap: 7px;
+}
+
+.gsc-comment-box-buttons a.btn-primary .octicon {
+  width: 16px;
+  height: 16px;
+  margin: 0 !important;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.gsc-comment-box-buttons a.btn-primary::after {
+  content: "用 GitHub 登录后评论";
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+/* ──── 4. 每条评论：左 32px 圆头像 + 右名字/淡作者标签/相对时间 + 无气泡 iOS 细分隔线 ──── */
+.gsc-timeline {
+  gap: 0 !important;
+}
+
+.gsc-comment {
+  font-size: 15px !important;
+}
+
+.gsc-comment > div {
+  position: relative;
+  padding: 18px 0 14px 44px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.gsc-comment:first-child > div {
+  padding-top: 6px !important;
+}
+
+/* 条与条之间仅保留一条从头像右侧（44px）开始画的 iOS 细分隔线 */
+.gsc-comment + .gsc-comment > div::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 44px;
+  right: 0;
+  height: 1px;
+  background: var(--yk-hairline);
+  transform: scaleY(0.6);
+  transform-origin: 0 0;
+}
+
+.gsc-comment-header {
+  padding: 0 !important;
+  margin: 0 0 4px 0 !important;
+  min-height: 21px;
+}
+
+.gsc-comment-author {
+  gap: 6px !important;
+  flex-wrap: wrap;
+}
+
+.gsc-comment-author-avatar {
+  order: 1;
+  text-decoration: none !important;
+}
+
+.gsc-comment-author-avatar:hover {
+  text-decoration: none !important;
+}
+
+.gsc-comment-author-avatar > img {
+  position: absolute;
+  left: 0;
+  top: 18px;
+  width: 32px !important;
+  height: 32px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  object-fit: cover;
+}
+
+.gsc-comment:first-child .gsc-comment-author-avatar > img {
+  top: 6px;
+}
+
+.gsc-comment-author-avatar > span,
+.gsc-reply-author > a:first-child > span {
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  color: var(--yk-ink) !important;
+}
+
+/* 相对时间（“3 天前”）排在名字与作者标签之后 */
+.gsc-comment-author > a.link-secondary,
+.gsc-reply-author > a.link-secondary {
+  order: 3;
+  font-size: 12.5px !important;
+  color: var(--yk-ink-muted) !important;
+  text-decoration: none !important;
+}
+
+.gsc-comment-edited,
+.gsc-reply-edited {
+  font-size: 12px !important;
+  color: var(--yk-ink-faint) !important;
+}
+
+/* 作者自己的评论或回复：在名字后显示一个很淡的“作者”标签（隐藏普通访客冗余头衔） */
+.gsc-comment-author > div.hidden,
+.gsc-reply-author > div.hidden {
+  display: none !important;
+  order: 2;
+}
+
+.gsc-comment-author > a[href$="/im-yoonkee"] ~ div.hidden,
+.gsc-reply-author > a[href$="/im-yoonkee"] ~ div.hidden {
+  display: inline-flex !important;
+  align-items: center;
+}
+
+.gsc-comment-author > a[href$="/im-yoonkee"] ~ div.hidden > span,
+.gsc-reply-author > a[href$="/im-yoonkee"] ~ div.hidden > span {
+  margin: 0 !important;
+  padding: 1px 6px !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: var(--yk-badge-bg) !important;
+  color: var(--yk-badge-fg) !important;
+  font-size: 0 !important;
+  line-height: 1.4 !important;
+}
+
+.gsc-comment-author > a[href$="/im-yoonkee"] ~ div.hidden > span::after,
+.gsc-reply-author > a[href$="/im-yoonkee"] ~ div.hidden > span::after {
+  content: "作者";
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* 评论正文 */
+.gsc-comment-content {
+  padding: 0 !important;
+  font-size: 15px !important;
+  line-height: 1.68 !important;
+  color: var(--yk-ink) !important;
+}
+
+.markdown p {
+  margin-bottom: 0.65em !important;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0 !important;
+}
+
+/* ──── 5. 每条评论下方的表情：保留但缩小成低调灰色小字 ──── */
+.gsc-comment-footer {
+  margin: 6px 0 0 0 !important;
+  justify-content: flex-start !important;
+}
+
+.gsc-comment-replies-count {
+  display: none !important;
+}
+
+.gsc-comment-reactions,
+.gsc-reply-reactions {
+  margin: 0 !important;
+  gap: 4px !important;
+  align-items: center !important;
+}
+
+.gsc-social-reaction-summary-item {
+  height: 22px !important;
+  padding: 0 5px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--yk-ink-faint) !important;
+  font-size: 12px !important;
+  line-height: 22px !important;
+}
+
+.gsc-social-reaction-summary-item.has-reacted {
+  color: var(--yk-accent) !important;
+  background: color-mix(in srgb, var(--yk-accent) 10%, transparent) !important;
+}
+
+.gsc-direct-reaction-button-emoji {
+  width: 13px !important;
+  height: 13px !important;
+  font-size: 12px !important;
+}
+
+.gsc-reactions-button {
+  width: 22px !important;
+  height: 22px !important;
+  background: transparent !important;
+  color: var(--yk-ink-faint) !important;
+}
+
+.gsc-reactions-button svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.gsc-reactions-popover {
+  background: var(--yk-popover-bg) !important;
+  border: 1px solid var(--yk-popover-border) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--yk-popover-shadow) !important;
+}
+
+/* ──── 6. 回复列表：单层缩进（继承父级 44px 左缩进）、无竖线、细分隔线与折叠条美化 ──── */
+.gsc-tl-line {
+  display: none !important;
+}
+
+.gsc-replies {
+  margin-top: 8px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* 折叠更多回复提示行（如“显示 3 条更早的回复”） */
+.gsc-replies > div.flex.h-8 {
+  height: auto !important;
+  padding: 8px 0 4px 0 !important;
+  margin: 0 !important;
+}
+
+.gsc-replies > div.flex.h-8 > div:first-child {
+  display: none !important;
+}
+
+.gsc-replies > div.flex.h-8 button,
+.gsc-replies > div.flex.h-8 a {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--yk-link) !important;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.gsc-reply {
+  position: relative;
+  padding: 12px 0 8px 0 !important;
+}
+
+.gsc-reply::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 38px;
+  right: 0;
+  height: 1px;
+  background: var(--yk-hairline);
+  transform: scaleY(0.6);
+  transform-origin: 0 0;
+}
+
+.gsc-reply:first-of-type::before {
+  left: 0;
+}
+
+.gsc-reply-author-avatar img {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  object-fit: cover;
+}
+
+.gsc-reply > div.flex > div.ml-2 {
+  margin-left: 10px !important;
+}
+
+.gsc-reply-header {
+  padding: 0 !important;
+  margin: 0 0 3px 0 !important;
+}
+
+.gsc-reply-author {
+  gap: 6px !important;
+  flex-wrap: wrap;
+}
+
+.gsc-reply-author > a:first-child {
+  order: 1;
+  text-decoration: none !important;
+}
+
+.gsc-reply-content {
+  padding-bottom: 4px !important;
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+  color: var(--yk-ink) !important;
+}
+
+/* 回复输入框触发条简化 */
+.gsc-reply-box {
+  padding: 6px 0 0 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.gsc-reply-box button {
+  padding: 7px 12px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--yk-input-bg) !important;
+  color: var(--yk-ink-muted) !important;
+  font-size: 13.5px !important;
+}
+
+.gsc-comment .gsc-comment-box-is-reply {
+  margin-top: 8px !important;
+}
+
+/* 加载更多隐藏评论分页条 */
+.gsc-pagination {
+  background-image: none !important;
+  margin: 8px 0 !important;
+}
+
+.gsc-pagination-button {
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--yk-input-bg) !important;
+  padding: 6px 14px !important;
+  font-size: 13px !important;
+}
+main {
+  --yk-field: rgba(245, 244, 240, 0.58);
+  --yk-field-focus: rgba(248, 247, 244, 0.82);
+  --yk-hairline: rgba(28, 25, 22, 0.14);
+  --yk-hairline-strong: rgba(28, 25, 22, 0.24);
+  --yk-placeholder: rgba(28, 25, 22, 0.62);
+  --yk-cta: #1c1916;
+  --yk-cta-hover: #34302b;
+  --yk-cta-fg: #f4f1ec;
+}
+
+/* ════════ v2 · 对齐 glisse：胶囊控件 / 半透明输入 / 一行收起态 ════════ */
+
+/* 零评论：不再单占一行，文案并进输入框占位 */
+.gsc-comments > .gsc-timeline.hidden { display: none !important; }
+.gsc-comments:has(> .gsc-timeline.hidden) { gap: 0 !important; }
+.gsc-comments:has(> .gsc-timeline.hidden) .gsc-comment-box-write:has(.gsc-comment-box-textarea:placeholder-shown)::after {
+  content: "还没有评论，来说第一句…" !important;
+}
+
+/* 输入框：半透明 + hairline，展开态 16px 圆角 */
+.gsc-comment-box-write {
+  background: var(--yk-field) !important;
+  box-shadow: inset 0 0 0 1px var(--yk-hairline) !important;
+  border-radius: 16px !important;
+}
+.gsc-comment-box-write:focus-within {
+  background: var(--yk-field-focus) !important;
+  box-shadow: inset 0 0 0 1px var(--yk-hairline-strong) !important;
+}
+.gsc-comment-box-write:has(.gsc-comment-box-textarea:placeholder-shown)::after {
+  color: var(--yk-placeholder) !important;
+  max-width: calc(100% - 34px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 收起态：40px 胶囊（glisse lg 高度） */
+.gsc-comment-box:not(:focus-within):not(:has(.gsc-comment-box-preview)):has(.gsc-comment-box-textarea:placeholder-shown) .gsc-comment-box-write {
+  border-radius: 999px !important;
+}
+.gsc-comment-box:not(:focus-within):not(:has(.gsc-comment-box-preview)):has(.gsc-comment-box-textarea:placeholder-shown) .gsc-comment-box-textarea {
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 9px 18px !important;
+}
+.gsc-comment-box:not(:focus-within):not(:has(.gsc-comment-box-preview)):has(.gsc-comment-box-textarea:placeholder-shown) .gsc-comment-box-write::after {
+  left: 18px !important;
+}
+
+/* 未登录 + 收起：输入框与按钮同一行 */
+.gsc-comment-box:has(a.btn-primary):not(:focus-within) {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+.gsc-comment-box:has(a.btn-primary):not(:focus-within) .gsc-comment-box-tabs { display: none !important; }
+.gsc-comment-box:has(a.btn-primary):not(:focus-within) .gsc-comment-box-main { flex: 1 1 auto !important; min-width: 0; }
+.gsc-comment-box:has(a.btn-primary):not(:focus-within) .gsc-comment-box-bottom { margin: 0 !important; flex: none !important; }
+
+/* 主按钮：40px 胶囊，墨色 */
+.gsc-comment-box-buttons .btn {
+  height: 40px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+}
+.gsc-comment-box-buttons .btn-primary {
+  background-color: var(--yk-cta) !important;
+  color: var(--yk-cta-fg) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+.gsc-comment-box-buttons .btn-primary:hover:not(:disabled) { background-color: var(--yk-cta-hover) !important; }
+.gsc-comment-box-buttons .btn-primary:active:not(:disabled) { background-color: var(--yk-cta-hover) !important; transform: scale(.98); }
+.gsc-comment-box-buttons a.btn-primary::after {
+  content: "GitHub 登录" !important;
+  font-size: 14px !important;
+}
+
+/* 分段 Tab 与其它小件：统一胶囊 */
+.gsc-comment-box-tabs > div:first-child { border-radius: 999px !important; }
+.gsc-comment-box-tabs button { border-radius: 999px !important; }

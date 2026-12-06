@@ -1,0 +1,14 @@
+---
+import { site } from "../config";
+import SiteChrome from "./SiteChrome";
+
+interface Props {
+  path: string;
+}
+const { path } = Astro.props;
+const siteLogo = ((site as { logo?: string }).logo || "").trim();
+---
+
+<div class="yk-chrome-persist" transition:persist="site-chrome">
+  <SiteChrome client:load siteTitle={site.title} siteLogo={siteLogo} navItems={site.nav} initialPath={path} />
+</div>
