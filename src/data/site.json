@@ -2,17 +2,17 @@
   "title": "Yoonkee",
   "logo": "/images/8347363d04bdd4c1d28c239ac2502f33-7516.png",
   "tagline": "欢迎来到我的世界",
-  "description": "Welcome ",
+  "description": "Welcome to my digital garden — notes on AI, agents, and web craft.",
   "url": "https://yoonkee.com",
   "lang": "zh-CN",
   "author": {
     "name": "Yoonkee",
     "avatar": "/images/09b07a0ad24d455736ba8ce5d504c6ad-9050.jpg",
-    "headline": "在读大学生 / AI & Agent 探索者 / Vibe Coding 实践",
+    "headline": " AI & Agent 探索者 / Vibe Coding 实践",
     "github": "im-yoonkee",
     "email": "hello@yoonkee.com",
     "initials": "Y",
-    "bio": "一名喜欢捣鼓新事物的在读大学生，正在从零系统学习 AI 与全栈开发。这里记录 LLM 与 Agent 实验、前后端折腾笔记，也放日常顺手造的小工具。",
+    "bio": "一个有趣的灵魂",
     "location": "中国"
   },
   "social": {
@@ -21,8 +21,8 @@
     "email": "mailto:hello@yoonkee.com"
   },
   "home": {
-    "primaryCta": "浏览项目 →",
-    "secondaryCta": "读最新文章",
+    "primaryCta": "浏览项目 ",
+    "secondaryCta": "最新文章",
     "featuredHeading": "精选项目",
     "featuredMore": "全部项目 →",
     "latestHeading": "最新文章",
