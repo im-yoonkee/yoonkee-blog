@@ -459,12 +459,6 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
 
   return (
     <>
-      {/* 顶部与底部滚动边缘柔化过渡带（桌面仅顶部，手机端仅底部） */}
-      <div className="yk-edge yk-edge--top" aria-hidden="true" />
-      <div className="yk-wash yk-wash--top" aria-hidden="true" />
-      <div className="yk-edge yk-edge--bottom" aria-hidden="true" />
-      <div className="yk-wash yk-wash--bottom" aria-hidden="true" />
-
       {/* 桌面端（≥768px）：顶部 Glisse Toolbar */}
       {isPhone === false && (
         <div className="yk-toolbar-host" ref={toolbarBoxRef}>

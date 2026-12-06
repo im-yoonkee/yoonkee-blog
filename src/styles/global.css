@@ -243,6 +243,9 @@ html {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+html:not(.is-notion) {
+  background-color: var(--sky-zenith);
+}
 @media (prefers-reduced-motion: no-preference) {
   html.yk-navigating main#content {
     animation: yk-page-fade 120ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -267,16 +270,21 @@ html.search-lock { overflow: hidden; }
 body {
   margin: 0;
   min-height: 100vh;
-  padding: 116px 0 72px;
+  padding: 116px 0 calc(72px + env(safe-area-inset-bottom, 0px));
   font-family: var(--sans);
   font-size: 17px;
   line-height: 1.7;
   color: var(--ink);
-  background: var(--sky-horizon);
+  background: transparent;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   /* 隐藏浏览器光标浏览模式（F7）在静态文本上显示的插入竖杠 */
   caret-color: transparent;
+}
+@media (max-width: 767px) {
+  body {
+    padding: calc(28px + env(safe-area-inset-top, 0px)) 0 calc(104px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 img { max-width: 100%; height: auto; }
@@ -296,8 +304,7 @@ p { margin: 0; }
   outline-offset: 3px;
 }
 button, a, input, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-html, body { overflow-x: clip; }
-body { min-height: 100dvh; }
+body { overflow-x: clip; min-height: 100dvh; }
 
 .sr,
 .sr-only {
@@ -331,13 +338,16 @@ body { min-height: 100dvh; }
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: var(--sky-horizon);
 }
-.sky-base,
-.sky-sun { position: absolute; inset: 0; }
 .sky-base {
+  position: absolute;
+  top: calc(-1 * env(safe-area-inset-top, 0px) - 120px);
+  bottom: calc(-1 * env(safe-area-inset-bottom, 0px) - 120px);
+  left: 0;
+  right: 0;
   background: linear-gradient(in oklab, var(--sky-zenith) 0%, var(--sky-mid) 46%, var(--sky-horizon) 100%);
 }
+.sky-sun { position: absolute; inset: 0; }
 .sky-sun {
   background: radial-gradient(
     circle at var(--sun-x) var(--sun-y),
@@ -570,51 +580,11 @@ html[data-ink="light"] .footer-brand-logo {
   outline-offset: 2px;
 }
 
-/* iOS 滚动边缘柔化过渡带（桌面仅顶部，手机端仅底部） */
-.yk-edge,
-.yk-wash {
-  position: fixed;
-  left: 0;
-  right: 0;
-  z-index: 30;
-  pointer-events: none;
-}
-.yk-edge {
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.yk-edge--top,
-.yk-wash--top {
-  top: 0;
-  height: calc(env(safe-area-inset-top, 0px) + 92px);
-}
-.yk-edge--bottom,
-.yk-wash--bottom {
-  bottom: 0;
-  height: calc(env(safe-area-inset-bottom, 0px) + 144px);
-}
-.yk-edge--top {
-  -webkit-mask: linear-gradient(to bottom, #000, transparent);
-  mask: linear-gradient(to bottom, #000, transparent);
-}
-.yk-edge--bottom {
-  -webkit-mask: linear-gradient(to top, #000, transparent);
-  mask: linear-gradient(to top, #000, transparent);
-}
-.yk-wash--top {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--sky-zenith) 58%, transparent), transparent);
-}
-.yk-wash--bottom {
-  background: linear-gradient(to top, color-mix(in srgb, var(--sky-horizon) 58%, transparent), transparent);
-}
-
 @media (min-width: 768px) {
   .yk-tabbar-host,
   .yk-sky-fab,
   .yk-lang-fab,
-  .yk-search-fab,
-  .yk-edge--bottom,
-  .yk-wash--bottom {
+  .yk-search-fab {
     display: none;
   }
 }

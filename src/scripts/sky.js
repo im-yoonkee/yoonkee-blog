@@ -492,7 +492,7 @@
     el.style.setProperty("--ink-faint", rgbToHex(result.faint));
     el.style.setProperty("--btn-bg", rgbToHex(result.btnBg));
     el.style.setProperty("--btn-fg", rgbToHex(result.btnFg));
-    if (!themeEl) themeEl = doc.querySelector('meta[name="theme-color"]');
+    if (!themeEl || !themeEl.isConnected) themeEl = doc.querySelector('meta[name="theme-color"]');
     if (themeEl && themeEl.getAttribute("content") !== zenith) themeEl.setAttribute("content", zenith);
     last = result;
   }
