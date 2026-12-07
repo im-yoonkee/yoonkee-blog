@@ -1,9 +1,16 @@
-/* Time-of-day sky + ink contrast.
-   Ten keyframes are interpolated in OKLab. Text ink is chosen so the
-   worst sample on the sky and on the glass cards stays at or above 4.5:1.
-   Freeze the clock with ?t=06:47 (also 12:04, 18:22). */
+/* 24 小时全站天体光源驱动光学引擎（35 帧 OKLab 超精细光谱 + 日月左升右落轮班上岗制 + 全天候 ≥4.5:1 对比度护航）
+   - 白昼班（05:30 → 18:30）：太阳从全站左侧低空升起，经中天弧顶，在全站右侧落下；
+     太阳自身经历「丹砂绯红 → 赤橙朝霞 → 琥珀暖金 → 晴昼耀白 → 蜂蜜斜阳 → 熔金落日 → 玫瑰绯紫」色温演变并实时点亮天空。
+   - 夜晚班（18:30 → 05:30）：月亮从全站左侧升起接班，经子夜中天，在全站右侧落下交班；
+     月光由初升微暖香槟银渐变为中天清冷冰晶银蓝清辉。
+   - 支持 URL ?t=06:00 / ?t=17:45 / ?t=22:00 锁定任意时刻预演。 */
 (function (root) {
   "use strict";
+
+  var SUN_RISE = 330;  // 05:30 太阳左升上岗
+  var SUN_SET = 1110;  // 18:30 太阳右落交班 / 月亮左升接班
+  var DAY_SPAN = SUN_SET - SUN_RISE;       // 780 分钟
+  var NIGHT_SPAN = 1440 - DAY_SPAN;        // 660 分钟
 
   function hexToRgb(hex) {
     var n = parseInt(hex.slice(1), 16);
@@ -12,34 +19,157 @@
 
   function rgbToHex(rgb) {
     function h(n) {
-      var s = Math.round(n).toString(16);
+      var s = Math.round(Math.min(255, Math.max(0, n))).toString(16);
       return s.length === 1 ? "0" + s : s;
     }
     return "#" + h(rgb[0]) + h(rgb[1]) + h(rgb[2]);
   }
 
-  var KEYFRAMES = [
-    { t: 0, prefer: "light", zenith: "#070b18", mid: "#0c1224", horizon: "#12182c", sun: "#d5def2", sunA: 0.12, sunX: 72, sunY: 18 },
-    { t: 270, prefer: "light", zenith: "#0c1022", mid: "#14182e", horizon: "#1a2038", sun: "#e4e0f2", sunA: 0.1, sunX: 68, sunY: 22 },
-    { t: 407, prefer: "dark", zenith: "#d4bccb", mid: "#ddb1a6", horizon: "#e2beae", sun: "#f5eae0", sunA: 0.28, sunX: 28, sunY: 62 },
-    { t: 570, prefer: "dark", zenith: "#aabfd2", mid: "#95b4ca", horizon: "#a1bcd0", sun: "#edf2f6", sunA: 0.22, sunX: 36, sunY: 20 },
-    { t: 724, prefer: "dark", zenith: "#a3bdd2", mid: "#8badc8", horizon: "#9ab7ce", sun: "#eef3f7", sunA: 0.26, sunX: 50, sunY: 8 },
-    { t: 930, prefer: "dark", zenith: "#acc1d2", mid: "#9db6ca", horizon: "#d6c8bb", sun: "#f3ece3", sunA: 0.24, sunX: 62, sunY: 28 },
-    { t: 1040, prefer: "dark", zenith: "#d6bcb0", mid: "#d2aa99", horizon: "#dbc0ae", sun: "#f3ddca", sunA: 0.28, sunX: 78, sunY: 58 },
-    { t: 1102, prefer: "light", zenith: "#2a1448", mid: "#5a2864", horizon: "#74385f", sun: "#f0b0c4", sunA: 0.22, sunX: 18, sunY: 80 },
-    { t: 1230, prefer: "light", zenith: "#140e24", mid: "#1c1434", horizon: "#261838", sun: "#e4d0ea", sunA: 0.12, sunX: 30, sunY: 70 },
-    { t: 1380, prefer: "light", zenith: "#080a16", mid: "#0e1222", horizon: "#141828", sun: "#d0d8ee", sunA: 0.1, sunX: 70, sunY: 16 }
-  ].map(function (k) {
+  function clamp01(v) {
+    return v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
+  function smooth(t) {
+    var x = clamp01(t);
+    return x * x * (3 - 2 * x);
+  }
+
+  /* 计算任意分钟时刻下太阳与月亮的全站百分比轨道（两者均严格从左侧升起、右侧落下、轮班当值） */
+  function computeOrbit(mins) {
+    var m = ((mins % 1440) + 1440) % 1440;
+    var isDayShift = m >= SUN_RISE && m < SUN_SET;
+
+    // 太阳轨道：05:30 (7% vw, 46% vh) -> 12:00 (50% vw, 11% vh) -> 18:30 (93% vw, 46% vh)
+    var sunU = clamp01((m - SUN_RISE) / DAY_SPAN);
+    var sunSin = isDayShift ? Math.sin(sunU * Math.PI) : 0;
+    var sunX = 7 + 86 * sunU;
+    var sunY = 46 - 35 * Math.pow(Math.max(0, sunSin), 0.82);
+
+    // 晨昏交班 20 分钟柔和淡入淡出包络
+    var sunOpacity = 0;
+    if (m >= SUN_RISE - 12 && m <= SUN_SET + 12) {
+      var fadeInS = smooth((m - (SUN_RISE - 12)) / 26);
+      var fadeOutS = 1 - smooth((m - (SUN_SET - 14)) / 26);
+      sunOpacity = clamp01(Math.min(fadeInS, fadeOutS));
+      if (m < SUN_RISE) {
+        sunX = 5.5 + 1.5 * smooth((m - (SUN_RISE - 12)) / 12);
+        sunY = 48 - 2 * smooth((m - (SUN_RISE - 12)) / 12);
+      } else if (m > SUN_SET) {
+        sunX = 93 + 1.5 * smooth((m - SUN_SET) / 12);
+        sunY = 46 + 2 * smooth((m - SUN_SET) / 12);
+      }
+    }
+
+    // 月亮轨道：18:30 (7% vw, 44% vh) -> 00:00 (50% vw, 12% vh) -> 05:30 (93% vw, 44% vh)
+    var nightElapsed = m >= SUN_SET ? m - SUN_SET : m + (1440 - SUN_SET);
+    var moonU = clamp01(nightElapsed / NIGHT_SPAN);
+    var moonSin = !isDayShift ? Math.sin(moonU * Math.PI) : 0;
+    var moonX = 7 + 86 * moonU;
+    var moonY = 44 - 32 * Math.pow(Math.max(0, moonSin), 0.82);
+
+    var moonOpacity = 0;
+    if (!isDayShift) {
+      var fadeInM = smooth(nightElapsed / 24);
+      var fadeOutM = 1 - smooth((nightElapsed - (NIGHT_SPAN - 24)) / 24);
+      moonOpacity = clamp01(Math.min(fadeInM, fadeOutM));
+    } else if (m < SUN_RISE + 12) {
+      moonOpacity = clamp01(1 - smooth((m - (SUN_RISE - 12)) / 24));
+      moonX = 93 + 1.5 * smooth((m - SUN_RISE) / 12);
+      moonY = 44 + 2 * smooth((m - SUN_RISE) / 12);
+    } else if (m > SUN_SET - 12) {
+      moonOpacity = clamp01(smooth((m - (SUN_SET - 12)) / 24));
+      moonX = 5.5 + 1.5 * smooth((m - (SUN_SET - 12)) / 12);
+      moonY = 46 - 2 * smooth((m - (SUN_SET - 12)) / 12);
+    }
+
+    // 当前主光源坐标锚定当值天体（交班瞬间按权重平滑衔接）
+    var activeX = isDayShift ? sunX : moonX;
+    var activeY = isDayShift ? sunY : moonY;
+    var starOpacity = isDayShift ? 0 : clamp01(Math.sin(moonU * Math.PI) * 1.25);
+
+    return {
+      duty: isDayShift ? "sun" : "moon",
+      sunU: sunU,
+      moonU: moonU,
+      sunAlt: sunSin,
+      moonAlt: moonSin,
+      sunX: sunX,
+      sunY: sunY,
+      sunO: sunOpacity,
+      moonX: moonX,
+      moonY: moonY,
+      moonO: moonOpacity,
+      lightX: activeX,
+      lightY: activeY,
+      starO: starOpacity
+    };
+  }
+
+  /* 35 个超精细 24 小时唯美天光与光源色温关键帧（晨昏霞光剧变期每 12~18 分钟一帧）
+     字段：
+     - zenith / mid / horizon: 三段式天穹背景色
+     - core: 当值天体光源核心色（决定大气内圈辉光与天体叠染色相）
+     - halo: 光源外圈散射霞光色（决定瑞利/米氏散射外晕与云层受光边缘）
+     - sunA: 大气主光源散射强度
+     - washA: 低仰角地平线朝霞/晚霞横带强度
+     - tintA: 莫奈油彩天体自身的动态色温叠染浓度（0 为原画奶黄/银白，高值呈现绯红/赤橙/熔金） */
+  var RAW_KEYFRAMES = [
+    { t: 0,    prefer: "light", zenith: "#0c162b", mid: "#162643", horizon: "#24395b", core: "#e6f0ff", halo: "#8fb6ff", sunA: 0.20, washA: 0.00, tintA: 0.06 },
+    { t: 60,   prefer: "light", zenith: "#0d182e", mid: "#182947", horizon: "#273d60", core: "#e4eeff", halo: "#8cb3fc", sunA: 0.19, washA: 0.00, tintA: 0.06 },
+    { t: 120,  prefer: "light", zenith: "#0f1a32", mid: "#1a2d4c", horizon: "#2b4266", core: "#e5eeff", halo: "#8eb5fa", sunA: 0.18, washA: 0.00, tintA: 0.05 },
+    { t: 180,  prefer: "light", zenith: "#121e37", mid: "#1f3253", horizon: "#32496e", core: "#e8eeff", halo: "#96b8f6", sunA: 0.18, washA: 0.00, tintA: 0.05 },
+    { t: 240,  prefer: "light", zenith: "#162340", mid: "#263a5e", horizon: "#3e5478", core: "#efe9dd", halo: "#a8bce8", sunA: 0.17, washA: 0.04, tintA: 0.10 },
+    { t: 280,  prefer: "light", zenith: "#1d294b", mid: "#344469", horizon: "#595577", core: "#f4d5cb", halo: "#c48ca8", sunA: 0.19, washA: 0.14, tintA: 0.22 },
+    { t: 305,  prefer: "light", zenith: "#273156", mid: "#494a6f", horizon: "#7c586d", core: "#ff8589", halo: "#d96b7e", sunA: 0.22, washA: 0.26, tintA: 0.45 },
+    { t: 320,  prefer: "light", zenith: "#313960", mid: "#5c5174", horizon: "#965e67", core: "#ff6670", halo: "#e8686d", sunA: 0.25, washA: 0.34, tintA: 0.62 },
+    // ── 05:30 破晓日出（太阳左升：丹砂绯红 → 赤橙 → 琥珀金） ──
+    { t: 334,  prefer: "dark",  zenith: "#9bb0ce", mid: "#c7a9ba", horizon: "#eba99b", core: "#ff565e", halo: "#ff7d6e", sunA: 0.38, washA: 0.44, tintA: 0.72 },
+    { t: 350,  prefer: "dark",  zenith: "#97b2d1", mid: "#c4b1c1", horizon: "#f0b79c", core: "#ff6d4a", halo: "#ff9468", sunA: 0.38, washA: 0.40, tintA: 0.62 },
+    { t: 368,  prefer: "dark",  zenith: "#91b4d5", mid: "#babfd1", horizon: "#f2c8a6", core: "#ff8b42", halo: "#ffb169", sunA: 0.36, washA: 0.34, tintA: 0.48 },
+    { t: 388,  prefer: "dark",  zenith: "#8cb6d8", mid: "#b3c8dc", horizon: "#f0d6b7", core: "#ffac4f", halo: "#ffcd80", sunA: 0.34, washA: 0.26, tintA: 0.34 },
+    { t: 412,  prefer: "dark",  zenith: "#88b7db", mid: "#b0cee2", horizon: "#ece0cc", core: "#ffc968", halo: "#ffe19c", sunA: 0.32, washA: 0.16, tintA: 0.20 },
+    { t: 445,  prefer: "dark",  zenith: "#86b8dd", mid: "#aed2e6", horizon: "#e5e6df", core: "#ffde85", halo: "#ffebb5", sunA: 0.30, washA: 0.08, tintA: 0.10 },
+    { t: 485,  prefer: "dark",  zenith: "#84b7dc", mid: "#abd2e8", horizon: "#dfebf2", core: "#ffec9f", halo: "#fff3c8", sunA: 0.28, washA: 0.03, tintA: 0.04 },
+    { t: 540,  prefer: "dark",  zenith: "#82b5db", mid: "#a7d0e8", horizon: "#dbeaf3", core: "#fff3be", halo: "#fff7d8", sunA: 0.28, washA: 0.00, tintA: 0.00 },
+    { t: 600,  prefer: "dark",  zenith: "#80b3da", mid: "#a3cde6", horizon: "#d7e8f3", core: "#fff6cc", halo: "#fff9e2", sunA: 0.29, washA: 0.00, tintA: 0.00 },
+    { t: 660,  prefer: "dark",  zenith: "#7db0d8", mid: "#9fc9e4", horizon: "#d3e6f2", core: "#fff8d6", halo: "#fffbe8", sunA: 0.30, washA: 0.00, tintA: 0.00 },
+    // ── 12:00 正午中天（太阳在 50% vw 弧顶，纯净耀白暖金） ──
+    { t: 720,  prefer: "dark",  zenith: "#7badd6", mid: "#9cc6e2", horizon: "#d0e4f1", core: "#fff9de", halo: "#fffcea", sunA: 0.31, washA: 0.00, tintA: 0.00 },
+    { t: 780,  prefer: "dark",  zenith: "#7eafd7", mid: "#a0c8e3", horizon: "#d5e5f0", core: "#fff6cf", halo: "#fff8e0", sunA: 0.30, washA: 0.00, tintA: 0.00 },
+    { t: 840,  prefer: "dark",  zenith: "#83b3d8", mid: "#a7cce4", horizon: "#dce7ee", core: "#fff0b8", halo: "#fff4cf", sunA: 0.29, washA: 0.02, tintA: 0.04 },
+    { t: 900,  prefer: "dark",  zenith: "#89b6d8", mid: "#b0cfe2", horizon: "#e5e4df", core: "#ffe38e", halo: "#ffedb2", sunA: 0.30, washA: 0.07, tintA: 0.12 },
+    { t: 960,  prefer: "dark",  zenith: "#90b7d6", mid: "#bbcada", horizon: "#eddac8", core: "#ffca68", halo: "#ffe096", sunA: 0.32, washA: 0.16, tintA: 0.24 },
+    { t: 1005, prefer: "dark",  zenith: "#97b4d2", mid: "#c6c1d0", horizon: "#f1cab0", core: "#ffaa50", halo: "#ffc978", sunA: 0.35, washA: 0.28, tintA: 0.40 },
+    { t: 1035, prefer: "dark",  zenith: "#9db0cd", mid: "#d0b6c4", horizon: "#f3ba9b", core: "#ff8646", halo: "#ffab64", sunA: 0.38, washA: 0.38, tintA: 0.56 },
+    { t: 1060, prefer: "dark",  zenith: "#a4aac7", mid: "#d6adbc", horizon: "#efa693", core: "#ff6052", halo: "#ff8568", sunA: 0.39, washA: 0.45, tintA: 0.68 },
+    // ── 18:00 绯红晚霞与暮紫余晖（转入深邃夜墨白字，保留饱满晚霞红紫饱和度） ──
+    { t: 1080, prefer: "light", zenith: "#303459", mid: "#63486b", horizon: "#9e5762", core: "#f54860", halo: "#ff7076", sunA: 0.26, washA: 0.36, tintA: 0.76 },
+    { t: 1098, prefer: "light", zenith: "#242b4e", mid: "#4c3b61", horizon: "#814b61", core: "#e0486c", halo: "#d9647c", sunA: 0.23, washA: 0.28, tintA: 0.72 },
+    // ── 18:30 月亮左升接班（微暖香槟初月 → 莫奈静谧深海夜蓝） ──
+    { t: 1116, prefer: "light", zenith: "#1c2646", mid: "#33375a", horizon: "#554868", core: "#f5e5c6", halo: "#c8b8c8", sunA: 0.20, washA: 0.14, tintA: 0.18 },
+    { t: 1145, prefer: "light", zenith: "#172441", mid: "#283759", horizon: "#435172", core: "#f0eedc", halo: "#a9bde4", sunA: 0.20, washA: 0.04, tintA: 0.10 },
+    { t: 1185, prefer: "light", zenith: "#15233f", mid: "#243757", horizon: "#3e5270", core: "#ebf1ff", halo: "#9ec0f8", sunA: 0.21, washA: 0.00, tintA: 0.06 },
+    { t: 1230, prefer: "light", zenith: "#14223d", mid: "#223554", horizon: "#3c506e", core: "#e8f0ff", halo: "#9ac0ff", sunA: 0.22, washA: 0.00, tintA: 0.05 },
+    { t: 1290, prefer: "light", zenith: "#13203a", mid: "#203251", horizon: "#384d6b", core: "#e6f0ff", halo: "#96bdff", sunA: 0.22, washA: 0.00, tintA: 0.05 },
+    { t: 1350, prefer: "light", zenith: "#101d35", mid: "#1c2e4c", horizon: "#304564", core: "#e6f0ff", halo: "#93baff", sunA: 0.21, washA: 0.00, tintA: 0.06 },
+    { t: 1400, prefer: "light", zenith: "#0e1930", mid: "#182946", horizon: "#283d5d", core: "#e6f0ff", halo: "#90b8ff", sunA: 0.20, washA: 0.00, tintA: 0.06 }
+  ];
+
+  var KEYFRAMES = RAW_KEYFRAMES.map(function (k) {
+    var orb = computeOrbit(k.t);
     return {
       t: k.t,
       prefer: k.prefer,
       zenith: hexToRgb(k.zenith),
       mid: hexToRgb(k.mid),
       horizon: hexToRgb(k.horizon),
-      sun: hexToRgb(k.sun),
+      sun: hexToRgb(k.core),
+      halo: hexToRgb(k.halo),
       sunA: k.sunA,
-      sunX: k.sunX,
-      sunY: k.sunY
+      washA: k.washA,
+      tintA: k.tintA,
+      sunX: orb.lightX,
+      sunY: orb.lightY
     };
   });
 
@@ -108,38 +238,32 @@
     });
   }
 
-  function pushRgb(rgb, dir, amount) {
-    var target = dir > 0 ? [255, 252, 248] : [8, 7, 16];
-    return [
-      Math.round(rgb[0] + (target[0] - rgb[0]) * amount),
-      Math.round(rgb[1] + (target[1] - rgb[1]) * amount),
-      Math.round(rgb[2] + (target[2] - rgb[2]) * amount)
-    ];
+  /* 仅沿 OKLab 明度轴平移以保住朝霞晚霞原生色相与饱和度，绝不用正午蓝冲淡红霞 */
+  function shiftLightness(rgb, deltaL) {
+    var lab = rgbToOklab(rgb);
+    lab.L = Math.max(0.08, Math.min(0.96, lab.L + deltaL));
+    return oklabToRgb(lab);
   }
 
   function escapeStop(rgb, prefer) {
     var c = rgb;
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 10; i++) {
       var L = luminance(c);
-      if (L <= 0.15 || L >= 0.32) return c;
-      c = pushRgb(c, prefer === "dark" ? 1 : -1, 0.28);
+      if (prefer === "dark" && L >= 0.33) return c;
+      if (prefer === "light" && L <= 0.16) return c;
+      c = shiftLightness(c, prefer === "dark" ? 0.065 : -0.065);
     }
     return c;
-  }
-
-  function smooth(t) {
-    return t * t * (3 - 2 * t);
   }
 
   function frameAt(mins) {
     var t = ((mins % 1440) + 1440) % 1440;
     var frames = KEYFRAMES;
-    var i;
     var a = frames[frames.length - 1];
     var b = frames[0];
     var span = 1440 - a.t + b.t;
     var dist = t >= a.t ? t - a.t : t + (1440 - a.t);
-    for (i = 0; i < frames.length - 1; i++) {
+    for (var i = 0; i < frames.length - 1; i++) {
       if (t >= frames[i].t && t <= frames[i + 1].t) {
         a = frames[i];
         b = frames[i + 1];
@@ -151,27 +275,30 @@
     var u = span === 0 ? 0 : smooth(dist / span);
     var prefer = u < 0.5 ? a.prefer : b.prefer;
     var mixU = u;
-    if (prefer === "dark") {
-      var aL = luminance(a.zenith);
-      var bL = luminance(b.zenith);
-      if (bL + 0.05 < aL) mixU = u * 0.36;
-      else if (aL + 0.05 < bL) mixU = 1 - (1 - u) * 0.36;
+    if (a.prefer !== b.prefer) {
+      // 明暗墨色切换边界（05:27 与 17:50）规避中等灰死区，保持霞光色相平滑过渡
+      mixU = u < 0.5 ? u * 0.42 : 1 - (1 - u) * 0.42;
     }
+    var orb = computeOrbit(t);
     return {
       prefer: prefer,
       zenith: escapeStop(mix(a.zenith, b.zenith, mixU), prefer),
       mid: escapeStop(mix(a.mid, b.mid, mixU), prefer),
       horizon: escapeStop(mix(a.horizon, b.horizon, mixU), prefer),
       sun: mix(a.sun, b.sun, u),
+      halo: mix(a.halo, b.halo, u),
       sunA: a.sunA + (b.sunA - a.sunA) * u,
-      sunX: a.sunX + (b.sunX - a.sunX) * u,
-      sunY: a.sunY + (b.sunY - a.sunY) * u
+      washA: a.washA + (b.washA - a.washA) * u,
+      tintA: a.tintA + (b.tintA - a.tintA) * u,
+      sunX: orb.lightX,
+      sunY: orb.lightY,
+      orbit: orb
     };
   }
 
   function gradientAt(frame, y) {
-    if (y <= 0.46) return mix(frame.zenith, frame.mid, y / 0.46);
-    return mix(frame.mid, frame.horizon, (y - 0.46) / 0.54);
+    if (y <= 0.48) return mix(frame.zenith, frame.mid, y / 0.48);
+    return mix(frame.mid, frame.horizon, (y - 0.48) / 0.52);
   }
 
   function sunAlphaAt(frame, x, y, w, h) {
@@ -180,14 +307,10 @@
     var px = x * w;
     var py = y * h;
     var dist = Math.hypot(px - sx, py - sy);
-    var far = 0;
-    var corners = [0, 0, w, 0, 0, h, w, h];
-    for (var i = 0; i < 4; i++) {
-      far = Math.max(far, Math.hypot(corners[i * 2] - sx, corners[i * 2 + 1] - sy));
-    }
+    var far = Math.max(w, h) * 0.95;
     var t = far === 0 ? 0 : dist / far;
-    var stops = [0, 1, 0.16, 0.55, 0.34, 0.18, 0.58, 0];
-    if (t >= 0.58) return 0;
+    var stops = [0, 1, 0.16, 0.58, 0.36, 0.20, 0.64, 0];
+    if (t >= 0.64) return 0;
     for (var s = 0; s < 3; s++) {
       var t0 = stops[s * 2];
       var v0 = stops[s * 2 + 1];
@@ -202,47 +325,55 @@
   }
 
   function composite(base, top, alpha) {
+    var a = clamp01(alpha);
     return [
-      Math.round(base[0] * (1 - alpha) + top[0] * alpha),
-      Math.round(base[1] * (1 - alpha) + top[1] * alpha),
-      Math.round(base[2] * (1 - alpha) + top[2] * alpha)
+      Math.round(base[0] * (1 - a) + top[0] * a),
+      Math.round(base[1] * (1 - a) + top[1] * a),
+      Math.round(base[2] * (1 - a) + top[2] * a)
     ];
   }
 
   var POINTS = [
-    [0.5, 0.045],
-    [0.22, 0.18],
-    [0.32, 0.32],
-    [0.78, 0.34],
-    [0.28, 0.5],
-    [0.7, 0.58],
-    [0.3, 0.78],
-    [0.4, 0.92]
+    [0.5, 0.05],
+    [0.16, 0.18],
+    [0.84, 0.18],
+    [0.32, 0.34],
+    [0.72, 0.36],
+    [0.25, 0.54],
+    [0.68, 0.60],
+    [0.35, 0.80],
+    [0.50, 0.92]
   ];
 
   function skySamples(frame, w, h) {
     return POINTS.map(function (p) {
       var base = gradientAt(frame, p[1]);
       var alpha = sunAlphaAt(frame, p[0], p[1], w, h);
-      return composite(base, frame.sun, alpha);
+      var lit = composite(base, frame.halo, alpha * 0.72);
+      lit = composite(lit, frame.sun, alpha * 0.35);
+      if (frame.washA > 0.01 && p[1] > 0.45) {
+        var wy = (p[1] - 0.45) / 0.55;
+        lit = composite(lit, frame.halo, frame.washA * wy * 0.32);
+      }
+      return lit;
     });
   }
 
   function glassSamples(skies, text) {
-    var top = text === "dark" ? [240, 238, 233] : [14, 10, 22];
-    var alpha = text === "dark" ? 0.88 : 0.52;
+    var top = text === "dark" ? [240, 238, 233] : [18, 20, 32];
+    var alpha = text === "dark" ? 0.88 : 0.62;
     return skies.map(function (sky) {
       return composite(sky, top, alpha);
     });
   }
 
   var INK = {
-    dark: { ink: [28, 25, 22], soft: [62, 56, 48], faint: [90, 82, 72] },
-    light: { ink: [251, 247, 242], soft: [232, 224, 214], faint: [208, 198, 186] }
+    dark: { ink: [26, 24, 22], soft: [56, 52, 46], faint: [82, 76, 68] },
+    light: { ink: [251, 248, 243], soft: [232, 226, 218], faint: [208, 200, 190] }
   };
 
   function tune(start, backgrounds, text) {
-    var toward = text === "dark" ? [10, 9, 8] : [255, 252, 248];
+    var toward = text === "dark" ? [10, 9, 8] : [255, 253, 250];
     var c = start.slice();
     var worst = 0;
     for (var n = 0; n < 12; n++) {
@@ -250,11 +381,11 @@
       for (var i = 0; i < backgrounds.length; i++) {
         worst = Math.min(worst, contrast(c, backgrounds[i]));
       }
-      if (worst >= 4.6) break;
+      if (worst >= 4.65) break;
       c = [
-        c[0] + (toward[0] - c[0]) * 0.42,
-        c[1] + (toward[1] - c[1]) * 0.42,
-        c[2] + (toward[2] - c[2]) * 0.42
+        c[0] + (toward[0] - c[0]) * 0.44,
+        c[1] + (toward[1] - c[1]) * 0.44,
+        c[2] + (toward[2] - c[2]) * 0.44
       ];
     }
     return {
@@ -279,24 +410,22 @@
     return dark.worst >= light.worst ? dark : light;
   }
 
-  var DAY = KEYFRAMES.filter(function (k) { return k.t === 724; })[0];
-
   function harden(frame, w, h, lock) {
     var report = evaluate(frame, w, h, lock || null);
     var text = lock || report.text;
     var guard = 0;
-    while ((report.worst < 4.6 || (text === "dark" && luminance(frame.zenith) < 0.32)) && guard < 14) {
+    while ((report.worst < 4.65 || (text === "dark" && luminance(frame.zenith) < 0.30)) && guard < 16) {
       if (text === "dark") {
-        frame.zenith = mix(frame.zenith, DAY.zenith, 0.42);
-        frame.mid = mix(frame.mid, DAY.mid, 0.42);
-        frame.horizon = mix(frame.horizon, DAY.horizon, 0.42);
-        frame.sun = mix(frame.sun, DAY.sun, 0.42);
-        frame.sunA = frame.sunA + (DAY.sunA - frame.sunA) * 0.42;
+        frame.zenith = shiftLightness(frame.zenith, 0.055);
+        frame.mid = shiftLightness(frame.mid, 0.055);
+        frame.horizon = shiftLightness(frame.horizon, 0.045);
+        frame.washA = frame.washA * 0.85;
       } else {
-        frame.zenith = pushRgb(frame.zenith, -1, 0.2);
-        frame.mid = pushRgb(frame.mid, -1, 0.2);
-        frame.horizon = pushRgb(frame.horizon, -1, 0.2);
-        frame.sunA = frame.sunA * 0.62;
+        frame.zenith = shiftLightness(frame.zenith, -0.055);
+        frame.mid = shiftLightness(frame.mid, -0.055);
+        frame.horizon = shiftLightness(frame.horizon, -0.055);
+        frame.sunA = frame.sunA * 0.78;
+        frame.washA = frame.washA * 0.78;
       }
       report = evaluate(frame, w, h, text);
       guard++;
@@ -316,49 +445,72 @@
       mid: report.frame.mid,
       horizon: report.frame.horizon,
       sun: report.frame.sun,
+      halo: report.frame.halo,
       sunA: report.frame.sunA,
+      washA: report.frame.washA,
+      tintA: report.frame.tintA,
       sunX: report.frame.sunX,
       sunY: report.frame.sunY,
+      orbit: report.frame.orbit,
       ink: report.ink,
       soft: report.soft,
       faint: report.faint,
-      btnBg: text === "dark" ? report.ink : report.ink,
-      btnFg: text === "dark" ? [251, 247, 242] : [22, 18, 28],
+      btnBg: report.ink,
+      btnFg: text === "dark" ? [251, 248, 243] : [20, 22, 34],
       minContrast: report.worst
     };
   }
 
   function chrome(mins, lang) {
-    var h = mins / 60;
-    var hh = String(Math.floor(mins / 60) % 24).padStart(2, "0");
-    var mm = String(mins % 60).padStart(2, "0");
+    var clean = ((Math.round(mins) % 1440) + 1440) % 1440;
+    var h = clean / 60;
+    var hh = String(Math.floor(clean / 60) % 24).padStart(2, "0");
+    var mm = String(clean % 60).padStart(2, "0");
     var isEn = lang === "en";
+
     var greet = isEn ? "Good evening" : "晚上好";
-    var period = isEn ? "Evening" : "晚上";
-    if (h < 5 || h >= 23) {
+    var period = isEn ? "Moonlight" : "月光";
+
+    if (h < 4.5 || h >= 23) {
       greet = isEn ? "Late night" : "夜深了";
-      period = isEn ? "Late Night" : "深夜";
-    } else if (h < 8) {
+      period = isEn ? "Starry Night" : "星夜";
+    } else if (h < 5.5) {
+      greet = isEn ? "Before dawn" : "破晓前";
+      period = isEn ? "First Light" : "微曦";
+    } else if (h < 6.6) {
       greet = isEn ? "Good morning" : "清晨好";
-      period = isEn ? "Early Morning" : "清晨";
-    } else if (h < 11) {
+      period = isEn ? "Rosy Dawn" : "朝霞";
+    } else if (h < 9.0) {
+      greet = isEn ? "Good morning" : "早上好";
+      period = isEn ? "Morning Light" : "晨光";
+    } else if (h < 11.2) {
       greet = isEn ? "Good morning" : "上午好";
-      period = isEn ? "Morning" : "上午";
-    } else if (h < 13.5) {
+      period = isEn ? "Clear Sky" : "晴空";
+    } else if (h < 13.8) {
       greet = isEn ? "Good afternoon" : "中午好";
-      period = isEn ? "Noon" : "正午";
-    } else if (h < 17) {
+      period = isEn ? "High Noon" : "正午";
+    } else if (h < 16.3) {
       greet = isEn ? "Good afternoon" : "下午好";
-      period = isEn ? "Afternoon" : "下午";
-    } else if (h < 19.5) {
+      period = isEn ? "Warm Sun" : "暖阳";
+    } else if (h < 17.5) {
+      greet = isEn ? "Good afternoon" : "傍晚好";
+      period = isEn ? "Golden Hour" : "斜阳";
+    } else if (h < 18.15) {
       greet = isEn ? "Good evening" : "傍晚好";
-      period = isEn ? "Dusk" : "傍晚";
+      period = isEn ? "Sunset Glow" : "晚霞";
+    } else if (h < 18.7) {
+      greet = isEn ? "Good evening" : "傍晚好";
+      period = isEn ? "Afterglow" : "余晖";
     }
+
     return { greet: greet, period: period, clock: hh + ":" + mm, stamp: hh + ":" + mm };
   }
 
   root.__SKY_ENGINE__ = {
     KEYFRAMES: KEYFRAMES,
+    SUN_RISE: SUN_RISE,
+    SUN_SET: SUN_SET,
+    orbit: computeOrbit,
     resolve: resolve,
     contrast: contrast,
     luminance: luminance,
@@ -372,23 +524,15 @@
   var doc = root.document;
   var frozenMins = null;
   var mode = "auto";
-  var customMins = 724;
+  var customMins = 720;
   var shownMins = 0;
   var anim = 0;
-  var NOON = 724;
-  var MIDNIGHT = 0;
+  var NOON = 720;
+  var MIDNIGHT = 1320; // 22:00 经典月夜清辉位（月亮正悬夜空）
 
   function clockNow() {
     var d = new Date();
     return d.getHours() * 60 + d.getMinutes();
-  }
-
-  try {
-    if (root.localStorage.getItem("cat-hidden") === "1" && root.document) {
-      root.document.documentElement.dataset.cat = "off";
-    }
-  } catch (errCat) {
-    /* private mode */
   }
 
   try {
@@ -457,34 +601,40 @@
   var greetEl = null;
   var timeEl = null;
   var periodEl = null;
+  var phaseEl = null;
   var themeEl = null;
-  var lastClock = "";
-  var lastTint = "";
 
-  function skyTint(period) {
-    if (period === "傍晚") return "warm";
-    if (period === "深夜" || period === "晚上") return "night";
+  function skyTintFor(mins, result) {
+    if (result.orbit.duty === "moon" || result.text === "light") {
+      if (mins >= 1070 && mins <= 1120) return "afterglow";
+      if (mins >= 295 && mins < 334) return "afterglow";
+      return "night";
+    }
+    if (result.tintA >= 0.32) return "warm";
     return "day";
   }
 
-  function paint(result) {
+  function paint(result, mins) {
     var el = doc.documentElement;
     var zenith = rgbToHex(result.zenith);
     if (el.dataset.ink !== result.text) el.dataset.ink = result.text;
     var glisseTheme = result.text === "light" ? "dark" : "light";
     if (el.dataset.theme !== glisseTheme) el.dataset.theme = glisseTheme;
     if (el.dataset.skyMode !== mode) el.dataset.skyMode = mode;
-    var skyInfo = chrome(((Math.round(shownMins) % 1440) + 1440) % 1440, "zh");
-    var tint = skyTint(skyInfo.period);
-    if (el.dataset.skyTint !== tint) {
-      lastTint = tint;
-      el.dataset.skyTint = tint;
-    }
+
+    var tint = skyTintFor(mins, result);
+    if (el.dataset.skyTint !== tint) el.dataset.skyTint = tint;
+    var duty = result.orbit.duty;
+    if (el.dataset.skyDuty !== duty) el.dataset.skyDuty = duty;
+
     el.style.setProperty("--sky-zenith", zenith);
     el.style.setProperty("--sky-mid", rgbToHex(result.mid));
     el.style.setProperty("--sky-horizon", rgbToHex(result.horizon));
     el.style.setProperty("--sun-rgb", result.sun.join(" "));
-    el.style.setProperty("--sun-a", String(Math.max(0, Math.min(1, result.sunA))));
+    el.style.setProperty("--halo-rgb", result.halo.join(" "));
+    el.style.setProperty("--sun-a", String(clamp01(result.sunA).toFixed(3)));
+    el.style.setProperty("--wash-a", String(clamp01(result.washA).toFixed(3)));
+    el.style.setProperty("--orb-tint-a", String(clamp01(result.tintA).toFixed(3)));
     el.style.setProperty("--sun-x", result.sunX.toFixed(2) + "%");
     el.style.setProperty("--sun-y", result.sunY.toFixed(2) + "%");
     el.style.setProperty("--ink", rgbToHex(result.ink));
@@ -492,6 +642,7 @@
     el.style.setProperty("--ink-faint", rgbToHex(result.faint));
     el.style.setProperty("--btn-bg", rgbToHex(result.btnBg));
     el.style.setProperty("--btn-fg", rgbToHex(result.btnFg));
+
     if (!themeEl || !themeEl.isConnected) themeEl = doc.querySelector('meta[name="theme-color"]');
     if (themeEl && themeEl.getAttribute("content") !== zenith) themeEl.setAttribute("content", zenith);
     last = result;
@@ -499,17 +650,23 @@
 
   function paintChrome() {
     var curLang = doc.documentElement.dataset.lang === "en" ? "en" : "zh";
-    var realInfo = chrome(clockNow(), curLang);
+    var skyMins = ((Math.round(shownMins) % 1440) + 1440) % 1440;
+    var displayClockMins = (mode === "auto" && frozenMins === null) ? clockNow() : skyMins;
+    var realInfo = chrome(displayClockMins, curLang);
+    var phaseInfo = chrome(skyMins, curLang);
+
     if (!greetEl || !greetEl.isConnected) greetEl = doc.getElementById("greet");
     if (!timeEl || !timeEl.isConnected) timeEl = doc.getElementById("clock-time");
     if (!periodEl || !periodEl.isConnected) periodEl = doc.getElementById("clock-period");
+    if (!phaseEl || !phaseEl.isConnected) phaseEl = doc.getElementById("sky-phase-label");
+
     if (greetEl && greetEl.textContent !== realInfo.greet) greetEl.textContent = realInfo.greet;
     if (timeEl && timeEl.textContent !== realInfo.clock) {
       timeEl.textContent = realInfo.clock;
       timeEl.setAttribute("datetime", realInfo.stamp);
     }
-    if (periodEl && periodEl.textContent !== realInfo.period) periodEl.textContent = realInfo.period;
-    lastClock = realInfo.clock;
+    if (periodEl && periodEl.textContent !== phaseInfo.period) periodEl.textContent = phaseInfo.period;
+    if (phaseEl && phaseEl.textContent !== phaseInfo.period) phaseEl.textContent = phaseInfo.period;
   }
 
   function reducedMotion() {
@@ -520,7 +677,7 @@
     var mins = ((Math.round(shownMins) % 1440) + 1440) % 1440;
     var previous = last && last.text;
     var result = resolve(mins, viewW, viewH, null);
-    paint(result);
+    paint(result, mins);
     paintChrome();
     if (previous && previous !== result.text) root.dispatchEvent(new Event("inkchange"));
     root.dispatchEvent(new CustomEvent("skychange"));
@@ -584,10 +741,9 @@
 
   shownMins = targetMinutes();
   (function preloadArt(mins) {
-    var h = mins / 60;
-    var hero = h >= 6 && h < 19 ? "/art/sun.webp" : "/art/moon.webp";
-    var pose = h >= 22 || h < 5 ? "sleep" : h < 10 ? "stretch" : h < 17 ? "work" : h < 19 ? "watch" : "sit";
-    [hero, "/art/cat_" + pose + ".webp"].forEach(function (href) {
+    var orb = computeOrbit(mins);
+    var hero = orb.duty === "sun" ? "/art/sun.webp" : "/art/moon.webp";
+    [hero, "/art/cloud1.webp"].forEach(function (href) {
       var link = doc.createElement("link");
       link.rel = "preload";
       link.as = "image";
@@ -616,6 +772,7 @@
     shownMins = now;
     apply();
   }, 5000);
+
   doc.addEventListener("visibilitychange", function () {
     if (doc.hidden) {
       stopTween();
@@ -629,15 +786,12 @@
   });
 
   function restoreSky() {
-    greetEl = timeEl = periodEl = null;
-    lastClock = "";
-    lastTint = "";
+    greetEl = timeEl = periodEl = phaseEl = null;
     apply();
   }
   doc.addEventListener("astro:after-swap", restoreSky);
   doc.addEventListener("astro:page-load", restoreSky);
   root.addEventListener("yk:langchange", function () {
-    lastClock = "";
     paintChrome();
   });
 
@@ -647,12 +801,14 @@
     apply: apply,
     flushSave: function () { saveMode(true); },
     state: function () {
+      var m = ((Math.round(shownMins) % 1440) + 1440) % 1440;
       return {
         mode: mode,
-        minutes: ((Math.round(shownMins) % 1440) + 1440) % 1440,
+        minutes: m,
         custom: customMins,
         ink: last && last.text,
-        minContrast: last && last.minContrast
+        minContrast: last && last.minContrast,
+        orbit: (last && last.orbit) || computeOrbit(m)
       };
     }
   };

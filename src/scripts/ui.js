@@ -1,4 +1,4 @@
-import { mountCelestial, mountCompanion } from "./celestial.js";
+import { mountCelestial } from "./celestial.js";
 import { setupUnfurl } from "./unfurl.js";
 import { mountBgmPlayer } from "./bgm.js";
 import { KEY_EN_MAP, PHRASE_EN_MAP, TERM_EN_MAP, getSavedLang } from "../lib/i18n";
@@ -40,9 +40,17 @@ function applyDomI18n() {
     ".hero h1",
     ".hero .lede",
     ".actions .btn",
+    ".home-actions .btn-pill-label",
     ".section-head h2",
     ".section-head .text-link",
+    ".board-head h2",
+    ".board-head .text-link",
     ".post-list .meta-side",
+    ".editorial-cat",
+    ".editorial-title",
+    ".editorial-excerpt",
+    ".pick-title",
+    ".pick-desc",
     ".badge",
     ".pill",
     ".gh-repo-desc",
@@ -524,6 +532,8 @@ function bootUi() {
   const controller = new AbortController();
   stopUi = () => controller.abort();
   const { signal } = controller;
+  const cleanPath = window.location.pathname.replace(/\/$/, "") || "/";
+  document.body.dataset.page = cleanPath === "/" ? "home" : cleanPath.startsWith("/posts/") ? "post" : "inner";
   applyDomI18n();
   mountAutoTranslateObserver(signal);
   window.addEventListener("yk:langchange", applyDomI18n, { signal });
@@ -536,7 +546,6 @@ function bootUi() {
   setupUnfurl(signal);
   setupGiscus(signal);
   mountCelestial();
-  mountCompanion();
   mountBgmPlayer();
 }
 

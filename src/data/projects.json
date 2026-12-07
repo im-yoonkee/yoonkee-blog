@@ -18,9 +18,9 @@
   {
     "slug": "apei",
     "name": "apei",
-    "summary": "An educational multi-agent application built for practice",
-    "title": "An educational multi-agent application built for practice",
-    "description": "An educational multi-agent application built for practice",
+    "summary": "专为实践而构建的教育多代理应用程序",
+    "title": "专为实践而构建的教育多代理应用程序",
+    "description": "专为实践而构建的教育多代理应用程序",
     "category": "agent",
     "tags": [
       "TypeScript"

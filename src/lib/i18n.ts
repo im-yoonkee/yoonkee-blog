@@ -90,13 +90,24 @@ export function translateTerm(label: string, lang: SiteLang): string {
 export const PHRASE_EN_MAP: Record<string, string> = {
   欢迎来到我的世界: "Welcome to my world.",
   "Welcome": "Welcome to my digital garden — notes on AI, agents, and web craft.",
+  "我在大学里学着做软件。这里放我写的小工具，也记下把它们做出来的过程。":
+    "I'm learning to build software in college. Here live the small tools I make, along with notes on how they came together.",
   "浏览项目 →": "Explore Projects →",
   读最新文章: "Read Latest Post",
+  关于我: "About me",
+  最近写的: "Recent Writing",
+  项目与收藏: "Projects & Picks",
   精选项目: "Featured Projects",
   "全部项目 →": "All projects →",
   最新文章: "Latest Posts",
   "全部文章 →": "All posts →",
+  "继续阅读 →": "Read post →",
+  继续阅读: "Read post",
   本博客网站的开源地址: "Open-source repository of this blog.",
+  专为实践而构建的教育多代理应用程序: "An educational multi-agent application built for practice.",
+  "查看网络出口的归属地、运营商与时区。": "Check your egress IP's geolocation, carrier, and timezone.",
+  "Astro 中文文档": "Astro Documentation",
+  "搭建这个博客时，我常翻的框架文档。": "The framework docs I kept open while building this blog.",
   "看看当前网络出口的归属、纯净度，以及在 AI 网关眼里的样子。":
     "Inspect your current egress IP's ASN, WHOIS registry, residential purity, and AI gateway risk.",
   "平时顺手写的小工具，打开就能用。": "Small browser utilities built along the way — ready to use in one click.",
@@ -124,11 +135,20 @@ export const PHRASE_EN_MAP: Record<string, string> = {
   "还没有公开的文章。": "No published posts yet.",
   "该分类下暂无已发布文章。": "No published posts in this category yet.",
   "还没有评论": "No comments yet",
+  "这个博客是怎么搭起来的：从实时天色、液态玻璃到零数据库后台":
+    "How This Blog Is Built: Live Sky Contrast, Liquid Glass, and a Zero-DB Studio",
+  "记录 yoonkee.com 的技术选型与组件拆解：Astro 7 静态底座、全天候对比度天空、Glisse 折射透镜、双模播放器与基于 GitHub 的内容流。":
+    "A technical breakdown of yoonkee.com — Astro 7 static generation, OKLab live sky contrast, Glisse refraction lenses, dual-engine audio player, and a GitHub-backed publishing flow.",
+  我的第一条推特: "My First Post on X",
+  "在 X 上发出的第一条动态，献给了带我推开 Vibe Coding 大门、又在两年后改名落幕的 Cursor。":
+    "My very first post on X — dedicated to Cursor, the editor that opened the door to Vibe Coding for me before taking its final bow two years later.",
 };
 
 // 固定键值 UI 字典（对应 data-i18n="<key>"）
 export const KEY_EN_MAP: Record<string, string> = {
   "hero.iam": ", I'm ",
+  "home.readMore": "Read post",
+  "home.aboutMe": "About me",
   "footer.bio":
     "Notes from exploring AI and full-stack development in college — real pitfalls, handy tools, and quiet reflections.",
   "footer.backTop": "Back to top",

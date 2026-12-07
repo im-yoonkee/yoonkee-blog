@@ -271,11 +271,19 @@ html[data-ink="light"] .bgm-pill {
   display: block;
 }
 
-/* 手机端（<768px）：胶囊悬停在底部 TabBar 左上方，中轴线与下方收起胶囊（20px + tabWidth/2）严格重合 */
+/* 手机端（<768px）：隐藏左下角实体音乐胶囊按钮（已收纳至右上角可展开菜单），彻底释放文章阅读区腰部视野 */
 @media (max-width: 767px) {
   .bgm-root {
-    left: calc(var(--yk-m-tab-w, min(72px, calc((100vw - 98px) / 5))) / 2);
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    left: 20px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+  }
+  .bgm-pill {
+    display: none !important;
+  }
+  .bgm-lyric-stage {
+    left: 8px;
+    bottom: 0;
   }
   .bgm-root.is-open .bgm-lyric-stage {
     opacity: 0;

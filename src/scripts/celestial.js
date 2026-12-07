@@ -1,27 +1,7 @@
-/* Photo sun, moon and clouds. Positions follow the sky clock.
-   Stars are a few static dots. Drift pauses when the tab is hidden. */
-
-const RISE = 390;
-const SET = 1110;
-
-function sunAlt(mins) {
-  if (mins <= RISE || mins >= SET) {
-    const span = 1440 - SET + RISE;
-    const night = mins >= SET ? (mins - SET) / span : (mins + (1440 - SET)) / span;
-    return -Math.sin(Math.min(1, Math.max(0, night)) * Math.PI) * 0.55;
-  }
-  return Math.sin(((mins - RISE) / (SET - RISE)) * Math.PI);
-}
-
-function dayT(mins) {
-  return Math.min(1, Math.max(0, (mins - RISE) / (SET - RISE)));
-}
-
-function nightT(mins) {
-  const span = 1440 - SET + RISE;
-  const m = mins < RISE ? mins + 1440 : mins;
-  return Math.min(1, Math.max(0, (m - SET) / span));
-}
+/* 莫奈印象派天体舞台控制器：
+   - 太阳与月亮严格遵循 sky.js 的全站左升右落轮班轨道（中心点与网站大气主光源 100% 几何同心重合）；
+   - 三朵莫奈层积薄云横向缓漂，星芒与星尘随夜幕升起呼吸闪烁；
+   - 标签页切到后台时自动暂停帧循环以节省能耗。 */
 
 export function mountCelestial() {
   const root = document.querySelector("[data-celestial]");
@@ -32,49 +12,60 @@ export function mountCelestial() {
   let width = window.innerWidth;
   let height = window.innerHeight;
   const cloudW = () => [
-    Math.min(380, width * 0.48),
-    Math.min(220, width * 0.32),
-    Math.min(240, width * 0.36),
+    Math.min(396, width * 0.48),
+    Math.min(242, width * 0.34),
+    Math.min(264, width * 0.38),
   ];
-  let tint = "";
 
   let lastMins = -1;
+  let lastSizeKey = "";
   let lastCloudPaint = 0;
 
   const place = (now, force = false) => {
-    const mins = window.__sky?.state?.().minutes ?? 720;
+    const skyState = window.__sky?.state?.();
+    const mins = skyState?.minutes ?? 720;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const widths = cloudW();
-    if (force || mins !== lastMins) {
+    const sizeKey = `${width}x${height}`;
+
+    if (force || mins !== lastMins || sizeKey !== lastSizeKey) {
       lastMins = mins;
-      const alt = sunAlt(mins);
-      const day = dayT(mins);
-      const night = Math.min(1, Math.max(0, -alt * 1.7));
-      const warm = Math.max(0, 1 - Math.max(0, alt) * 2.8);
-      const noonT = (724 - RISE) / (SET - RISE);
-      const xT = day < noonT ? (day / noonT) * 0.78 : 0.78 + ((day - noonT) / (1 - noonT)) * 0.16;
-      const nt = nightT(mins);
-      const nextTint = night > 0.55 ? "night" : warm > 0.45 ? "warm" : "day";
-      if (nextTint !== tint) {
-        tint = nextTint;
-        root.dataset.tint = nextTint;
+      lastSizeKey = sizeKey;
+
+      const orb = skyState?.orbit || window.__SKY_ENGINE__?.orbit?.(mins);
+      if (orb) {
+        const sunRadius = Math.min(132, width * 0.22) * 0.5;
+        const moonW = Math.min(120, width * 0.20);
+        const moonH = moonW * (295 / 270);
+
+        const sx = (orb.sunX / 100) * width - sunRadius;
+        const sy = (orb.sunY / 100) * height - sunRadius;
+        const mx = (orb.moonX / 100) * width - moonW * 0.5;
+        const my = (orb.moonY / 100) * height - moonH * 0.5;
+
+        root.style.setProperty("--sx", `${sx.toFixed(1)}px`);
+        root.style.setProperty("--sy", `${sy.toFixed(1)}px`);
+        root.style.setProperty("--so", orb.sunO.toFixed(3));
+        root.style.setProperty("--mx", `${mx.toFixed(1)}px`);
+        root.style.setProperty("--my", `${my.toFixed(1)}px`);
+        root.style.setProperty("--mo", orb.moonO.toFixed(3));
+        root.style.setProperty("--star-o", orb.starO.toFixed(3));
       }
-      root.style.setProperty("--sx", `${(xT * width - 70).toFixed(1)}px`);
-      root.style.setProperty("--sy", `${((0.58 - Math.max(0, alt) * 0.62) * height - 40).toFixed(1)}px`);
-      root.style.setProperty("--so", alt > 0.2 ? "1" : alt > -0.02 ? "0.85" : "0");
-      root.style.setProperty("--mx", `${((0.72 + Math.sin(nt * Math.PI) * 0.12) * width - 50).toFixed(1)}px`);
-      root.style.setProperty("--my", `${((0.05 + (1 - Math.sin(nt * Math.PI)) * 0.08) * height).toFixed(1)}px`);
-      root.style.setProperty("--mo", night.toFixed(3));
-      root.style.setProperty("--star-o", night.toFixed(3));
+
+      const skyTint = document.documentElement.dataset.skyTint || "day";
+      if (root.dataset.tint !== skyTint) {
+        root.dataset.tint = skyTint;
+      }
     }
-    // 云朵缓慢漂移节流至约 30fps，降低固定毛玻璃层无谓重绘开销
+
+    // 云朵缓慢漂移节流至约 30fps
     if (!force && now - lastCloudPaint < 32) return;
     lastCloudPaint = now;
     const drift = reduced ? mins / 18 : now / 1000;
-    const speeds = [26, 42, 18];
-    const phases = [0.05, 0.4, 0.72];
+    const speeds = [56, 78, 44];
+    const phases = [0.62, 0.18, 0.84];
     for (let i = 0; i < 3; i += 1) {
-      const span = width + widths[i] + 80;
+      const span = width + widths[i] + 120;
       const x = ((phases[i] + drift / speeds[i]) % 1) * span - widths[i];
       root.style.setProperty(`--c${i + 1}`, `${x.toFixed(1)}px`);
     }
@@ -87,7 +78,7 @@ export function mountCelestial() {
   const start = () => {
     if (frame || document.hidden) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      place(0);
+      place(0, true);
       return;
     }
     frame = requestAnimationFrame(loop);
@@ -97,7 +88,9 @@ export function mountCelestial() {
     frame = 0;
   };
 
+  place(performance.now(), true);
   start();
+
   window.addEventListener("resize", () => {
     width = window.innerWidth;
     height = window.innerHeight;
@@ -109,88 +102,5 @@ export function mountCelestial() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopLoop();
     else start();
-  });
-}
-
-function poseFor(mins) {
-  const h = mins / 60;
-  if (h >= 22 || h < 5) return "sleep";
-  if (h < 10) return "stretch";
-  if (h < 17) return "work";
-  if (h < 19) return "watch";
-  return "sit";
-}
-
-export function mountCompanion() {
-  const root = document.querySelector("[data-companion]");
-  if (!root || root.dataset.mounted === "1") return;
-  root.dataset.mounted = "1";
-  const stage = root.querySelector(".companion-stage");
-  const hide = root.querySelector(".companion-hide");
-  const show = root.querySelector(".companion-show");
-  let hop = 0;
-  let forced = "";
-
-  const hidden = () => document.documentElement.dataset.cat === "off";
-  const applyHidden = () => {
-    root.classList.toggle("is-off", hidden());
-    if (show) show.hidden = !hidden();
-    if (hide) hide.hidden = hidden();
-    if (stage) stage.hidden = hidden();
-  };
-  let shownPose = "";
-  const paint = () => {
-    const mins = window.__sky?.state?.().minutes ?? 720;
-    const pose = forced || poseFor(mins);
-    if (pose === shownPose && !forced) return;
-    shownPose = pose;
-    root.dataset.pose = pose;
-    stage?.querySelectorAll("img").forEach((img) => {
-      const on = img.dataset.pose === pose;
-      img.classList.toggle("is-on", on);
-      if (pose === "watch") {
-        const day = Math.min(1, Math.max(0, (mins - RISE) / (SET - RISE)));
-        img.classList.toggle("is-flip", on && day > 0.45);
-      } else {
-        img.classList.remove("is-flip");
-      }
-    });
-  };
-
-  applyHidden();
-  paint();
-  window.addEventListener("skychange", paint);
-  hide?.addEventListener("click", (event) => {
-    event.stopPropagation();
-    document.documentElement.dataset.cat = "off";
-    try { localStorage.setItem("cat-hidden", "1"); } catch { /* ignore */ }
-    applyHidden();
-  });
-  show?.addEventListener("click", () => {
-    delete document.documentElement.dataset.cat;
-    try { localStorage.removeItem("cat-hidden"); } catch { /* ignore */ }
-    applyHidden();
-    paint();
-  });
-  stage?.addEventListener("click", () => {
-    forced = "sit";
-    root.classList.add("is-hop");
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      stage?.animate(
-        [
-          { transform: "translateY(0) scale(1)" },
-          { transform: "translateY(-16px) scale(1.06)", offset: 0.35 },
-          { transform: "translateY(0) scale(1)" },
-        ],
-        { duration: 520, easing: "cubic-bezier(0.22, 1.4, 0.36, 1)" },
-      );
-    }
-    paint();
-    window.clearTimeout(hop);
-    hop = window.setTimeout(() => {
-      forced = "";
-      root.classList.remove("is-hop");
-      paint();
-    }, 700);
   });
 }

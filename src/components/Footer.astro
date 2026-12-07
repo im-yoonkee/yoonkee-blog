@@ -15,19 +15,20 @@ const socialExt = site.social as typeof site.social & { twitter?: string };
     <!-- 左侧：站点品牌与简介 -->
     <div class="footer-brand-col">
       <a class="footer-brand" href="/" data-no-translate>
-        {
-          siteLogo && (
-            <img
-              class="footer-brand-logo"
-              src={siteLogo}
-              alt=""
-              width="24"
-              height="24"
-              loading="lazy"
-              decoding="async"
-            />
-          )
-        }
+        <svg
+          class="footer-cloud-mark"
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M17.5 18.5H7.2a4.2 4.2 0 0 1-.4-8.38A5.6 5.6 0 0 1 17.7 8.8a3.85 3.85 0 0 1-.2 9.7Z" />
+        </svg>
         <strong>{site.title}</strong>
       </a>
 

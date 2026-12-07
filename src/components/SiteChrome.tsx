@@ -19,6 +19,20 @@ interface SiteChromeProps {
   initialPath: string;
 }
 
+interface BgmMenuSnapshot {
+  playing: boolean;
+  title: string;
+  artist: string;
+  coverCss: string;
+}
+
+const DEFAULT_BGM_SNAP: BgmMenuSnapshot = {
+  playing: false,
+  title: "",
+  artist: "",
+  coverCss: "linear-gradient(135deg, #8ec5fc 0%, #e0c3fc 100%)",
+};
+
 const glyph = (d: string) => (
   <svg
     viewBox="0 0 24 24"
@@ -46,6 +60,8 @@ const ICONS: Record<string, string> = {
   translate: "M4 5h7M7.5 3v2M5.5 5c.5 3.2 2.2 5.8 5 7.2M9.5 5c-.6 2.8-2.3 5.2-5.5 7M13 19l3.5-9 3.5 9M14.2 16h4.6",
   sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
   moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+  close: "M6 6l12 12M18 6 6 18",
+  cloudBrand: "M17.5 18.5H7.2a4.2 4.2 0 0 1-.4-8.38A5.6 5.6 0 0 1 17.7 8.8a3.85 3.85 0 0 1-.2 9.7Z",
 };
 
 function iconKeyForItem(item: NavItemConfig): string {
@@ -68,7 +84,6 @@ export function resolveActiveNavHref(pathname: string, navItems: NavItemConfig[]
   if (clean === "/") {
     return navItems.find((i) => i.href === "/")?.href || navItems[0]?.href || "/";
   }
-  // 优先匹配已配置的自定义导航路径（支持子路由最长前缀匹配）
   const sorted = [...navItems]
     .filter((i) => i.href && i.href !== "/" && !/^https?:\/\//i.test(i.href))
     .sort((a, b) => b.href.length - a.href.length);
@@ -78,7 +93,6 @@ export function resolveActiveNavHref(pathname: string, navItems: NavItemConfig[]
       return item.href;
     }
   }
-  // 文章衍生路由与工具衍生路由兜底归属
   if (
     clean.startsWith("/posts") ||
     clean.startsWith("/archive") ||
@@ -95,7 +109,6 @@ export function resolveActiveNavHref(pathname: string, navItems: NavItemConfig[]
   return navItems[0]?.href || "/";
 }
 
-// iOS 风格低回弹收拢缓动曲线（起手敏捷，末端柔顺落定）
 const rollEase = (t: number) => 1 - Math.pow(1 - t, 3.2);
 
 interface RollableTabBarProps {
@@ -108,10 +121,7 @@ interface RollableTabBarProps {
 }
 
 /**
- * 手机端底部 Glisse TabBar（带 520ms JS 逐帧“卷铺盖”收起/展开动画）：
- * - 玻璃右边缘往左扫，经过的非选中标签被 clip-path 裁切进卷筒；
- * - 当前选中标签被卷筒拾起一路带到最左侧；
- * - 使用 offsetLeft 循环测量避免受 transform 干扰，并在每次重绘时清空非选中项残留位移防止图标重叠。
+ * 手机端底部 Glisse TabBar（带 520ms JS 逐帧“卷铺盖”收起/展开动画）
  */
 function RollableTabBar({
   items,
@@ -178,7 +188,6 @@ function RollableTabBar({
           t.style.visibility = "";
           return;
         }
-        // 清理曾被选中过的旧标签残留位移，杜绝选中项变化后图标叠在一起
         t.style.translate = "";
         if (copies[i]) copies[i].style.translate = "";
         let cp = "";
@@ -219,7 +228,6 @@ function RollableTabBar({
     return () => cancelAnimationFrame(S.raf);
   }, [minimized, duration, applyRoll]);
 
-  // 选中项在收起或展开态发生变化时立即重新测量并校准
   useLayoutEffect(() => {
     applyRoll(animRef.current.p);
     const r = requestAnimationFrame(() => applyRoll(animRef.current.p));
@@ -245,7 +253,6 @@ function RollableTabBar({
       data-min={minimized ? "" : undefined}
       onPointerDownCapture={(e) => {
         if (minimized) {
-          // 仅阻断向子级 Glisse TabBar 传播，切勿调用 preventDefault()，否则 iOS WebKit 会取消触屏 tap 的合成 click 事件
           e.stopPropagation();
         }
       }}
@@ -267,15 +274,31 @@ function RollableTabBar({
   );
 }
 
-export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath }: SiteChromeProps) {
+function skyModeLabel(mode: string, lang: "zh" | "en"): string {
+  if (lang === "en") {
+    if (mode === "noon") return "Noon";
+    if (mode === "midnight") return "Night";
+    if (mode === "custom") return "Custom";
+    return "Live";
+  }
+  if (mode === "noon") return "正午";
+  if (mode === "midnight") return "月夜";
+  if (mode === "custom") return "自定";
+  return "实时";
+}
+
+export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChromeProps) {
   const [lang, , toggleLang] = useSiteLang();
   const [activeHref, setActiveHref] = useState(() => resolveActiveNavHref(initialPath, navItems));
   const [isPhone, setIsPhone] = useState<boolean | null>(null);
   const [minimized, setMinimized] = useState(false);
   const [isNight, setIsNight] = useState(false);
+  const [skyMode, setSkyMode] = useState("auto");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [bgmSnap, setBgmSnap] = useState<BgmMenuSnapshot>(DEFAULT_BGM_SNAP);
 
   const toolbarBoxRef = useRef<HTMLDivElement>(null);
-  // 单一真实状态镜像供同步滚动监听读取
+  const moreHostRef = useRef<HTMLDivElement>(null);
   const minRef = useRef(false);
   const scrollCtrlRef = useRef({
     holding: false,
@@ -290,9 +313,9 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
     if (minRef.current === next) return;
     minRef.current = next;
     setMinimized(next);
+    if (next) setMoreOpen(false);
   }, []);
 
-  // 程序化滚动保护期：只允许延长，绝不允许被后续较短时间截断
   const holdScrollCollapse = useCallback((ms = 1200) => {
     const sc = scrollCtrlRef.current;
     sc.holding = true;
@@ -312,24 +335,30 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
     sc.holdTimer = window.setTimeout(release, Math.max(0, sc.holdUntil - performance.now()));
   }, []);
 
-  // 同步视口断点（<768px 为手机底部 TabBar，≥768px 为桌面顶部 Toolbar）
+  // 同步视口断点（<768px 为手机底部 TabBar + 右上收纳菜单，≥768px 为桌面顶部 Toolbar）
   useLayoutEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
     const syncBreakpoint = () => {
       const phone = mq.matches;
       setIsPhone(phone);
-      if (!phone) updateMinimized(false);
+      if (!phone) {
+        updateMinimized(false);
+        setMoreOpen(false);
+      }
     };
     syncBreakpoint();
     mq.addEventListener("change", syncBreakpoint);
     return () => mq.removeEventListener("change", syncBreakpoint);
   }, [updateMinimized]);
 
-  // 同步天色深浅图标状态
+  // 同步当值光源天体（sun / moon）与天色模式标签
   useEffect(() => {
     const syncSky = () => {
       const root = document.documentElement;
-      setIsNight(root.dataset.ink === "light" || root.dataset.theme === "dark");
+      const duty = root.dataset.skyDuty;
+      setIsNight(duty ? duty === "moon" : root.dataset.ink === "light");
+      const m = (window as any).__sky?.state?.()?.mode || root.dataset.skyMode || "auto";
+      setSkyMode(m);
     };
     syncSky();
     window.addEventListener("inkchange", syncSky);
@@ -342,11 +371,54 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
     };
   }, []);
 
-  // 监听 Astro 页面切换与浏览器历史导航，同步当前选中项并展开栏体
+  // 同步后台播放器状态供手机端右上菜单展示
+  useEffect(() => {
+    const syncBgm = () => {
+      const api = (window as any).__bgm;
+      const s = api?.getSnapshot?.();
+      if (!s) return;
+      setBgmSnap({
+        playing: Boolean(s.playing),
+        title: String(s.header?.title || ""),
+        artist: String(s.header?.artist || ""),
+        coverCss: String(s.header?.coverCss || DEFAULT_BGM_SNAP.coverCss),
+      });
+    };
+    syncBgm();
+    window.addEventListener("bgmchange", syncBgm);
+    document.addEventListener("astro:page-load", syncBgm);
+    return () => {
+      window.removeEventListener("bgmchange", syncBgm);
+      document.removeEventListener("astro:page-load", syncBgm);
+    };
+  }, []);
+
+  // 点击外部或按 Escape 收起手机端展开菜单
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const host = moreHostRef.current;
+      if (host && !host.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [moreOpen]);
+
+  // 监听 Astro 页面切换与浏览器历史导航
   useEffect(() => {
     const syncRoute = () => {
       const next = resolveActiveNavHref(window.location.pathname, navItems);
       setActiveHref(next);
+      setMoreOpen(false);
       holdScrollCollapse(800);
       updateMinimized(false);
     };
@@ -358,7 +430,7 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
     };
   }, [navItems, holdScrollCollapse, updateMinimized]);
 
-  // 手机端滚动监听：仅在用户真实向下累计滚动 >24px 时收起；上滑 >12px 或距顶部 <60px 展开；忽略 iOS 回弹
+  // 手机端滚动监听
   useEffect(() => {
     const sc = scrollCtrlRef.current;
     const maxY = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -417,6 +489,7 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
         return;
       }
       setActiveHref(targetHref);
+      setMoreOpen(false);
       holdScrollCollapse(1200);
       updateMinimized(false);
 
@@ -438,12 +511,24 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
   );
 
   const openSearch = useCallback(() => {
+    setMoreOpen(false);
     window.dispatchEvent(new CustomEvent("yk:open-search"));
   }, []);
 
   const openSkyMenu = useCallback(() => {
+    setMoreOpen(false);
     const anchor = toolbarBoxRef.current?.querySelector(".lg-toolbar") || null;
     window.dispatchEvent(new CustomEvent("yk:toggle-sky", { detail: { anchor } }));
+  }, []);
+
+  const openMusicSheet = useCallback(() => {
+    setMoreOpen(false);
+    (window as any).__bgm?.setOpen?.(true);
+  }, []);
+
+  const toggleMusicPlay = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    (window as any).__bgm?.togglePlay?.();
   }, []);
 
   const mappedItems = navItems.map((n) => ({
@@ -452,10 +537,23 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
     icon: iconKeyForItem(n),
   }));
 
-  // 同步手机端主导航数量至根 CSS 变量，使上方音乐圆珠与底部胶囊中轴线在任意导航个数下严格重合
   useLayoutEffect(() => {
     document.documentElement.style.setProperty("--yk-m-tabs", String(mappedItems.length || 5));
   }, [mappedItems.length]);
+
+  const hasTrackTitle = bgmSnap.title && bgmSnap.title !== "未选择曲目";
+  const musicPrimaryText = hasTrackTitle
+    ? bgmSnap.title
+    : lang === "en"
+      ? "Background Music"
+      : "背景音乐";
+  const musicSubText = bgmSnap.playing
+    ? lang === "en"
+      ? "Playing · Tap for playlist"
+      : "正在播放 · 点此展开歌单"
+    : lang === "en"
+      ? "Paused · Tap to open player"
+      : "点此打开播放器";
 
   return (
     <>
@@ -471,16 +569,9 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
                 className="yk-toolbar-brand"
                 onClick={() => navigateTo("/")}
               >
-                {siteLogo && (
-                  <img
-                    src={siteLogo}
-                    alt=""
-                    width={26}
-                    height={26}
-                    className="yk-toolbar-logo"
-                    decoding="async"
-                  />
-                )}
+                <span className="yk-toolbar-cloud" aria-hidden="true">
+                  {glyph(ICONS.cloudBrand)}
+                </span>
                 <span>{siteTitle}</span>
               </button>,
               "spacer",
@@ -514,9 +605,146 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
         </div>
       )}
 
-      {/* 手机端（<768px）：底部卷铺盖 Glisse TabBar + 右下天色与搜索双层对称玻璃圆钮 */}
+      {/* 手机端（<768px）：底部仅保留五项导航 + 搜索圆钮；音乐/语言/天色收纳进右上角可展开液态玻璃菜单 */}
       {isPhone === true && (
         <>
+          <div
+            ref={moreHostRef}
+            className="yk-more-host"
+            data-open={moreOpen ? "1" : undefined}
+            data-hidden={minimized && !moreOpen ? "1" : undefined}
+          >
+            <button
+              type="button"
+              className="yk-more-fab"
+              aria-label={
+                moreOpen
+                  ? lang === "en"
+                    ? "Close quick controls"
+                    : "收起快捷控制菜单"
+                  : lang === "en"
+                    ? "Music, language & theme"
+                    : "音乐、语言与天色菜单"
+              }
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setMoreOpen((o) => !o);
+              }}
+            >
+              <Glass variant="regular" interactive style={{ width: "100%", height: "100%", borderRadius: "50%" }}>
+                <span className="yk-more-fab__icon">
+                  {moreOpen ? (
+                    glyph(ICONS.close)
+                  ) : bgmSnap.playing ? (
+                    <span className="yk-more-eq" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  ) : (
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <circle cx="5.5" cy="12" r="1.75" />
+                      <circle cx="12" cy="12" r="1.75" />
+                      <circle cx="18.5" cy="12" r="1.75" />
+                    </svg>
+                  )}
+                </span>
+              </Glass>
+            </button>
+
+            <div
+              className="yk-more-popover"
+              role="menu"
+              aria-hidden={!moreOpen}
+            >
+              {/* 1. 音乐控制双触控行：左区打开完整歌单抽屉，右圆钮一键播放/暂停 */}
+              <div className="yk-menu-music-row">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="yk-menu-music-main"
+                  tabIndex={moreOpen ? 0 : -1}
+                  onClick={openMusicSheet}
+                >
+                  <span
+                    className={`yk-menu-disc ${bgmSnap.playing ? "is-playing" : ""}`}
+                    style={{ backgroundImage: bgmSnap.coverCss }}
+                    aria-hidden="true"
+                  >
+                    <span className="yk-menu-disc-hole" />
+                  </span>
+                  <span className="yk-menu-copy">
+                    <strong className="yk-menu-title">{musicPrimaryText}</strong>
+                    <span className="yk-menu-sub">{musicSubText}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="yk-menu-play-btn"
+                  tabIndex={moreOpen ? 0 : -1}
+                  aria-label={
+                    bgmSnap.playing
+                      ? lang === "en"
+                        ? "Pause music"
+                        : "暂停音乐"
+                      : lang === "en"
+                        ? "Play music"
+                        : "播放音乐"
+                  }
+                  onClick={toggleMusicPlay}
+                >
+                  {bgmSnap.playing ? (
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                      <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" />
+                      <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                      <path d="M8 5.5v13l10.5-6.5L8 5.5z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+
+              <div className="yk-menu-sep" aria-hidden="true" />
+
+              {/* 2. 语言一键切换行 */}
+              <button
+                type="button"
+                role="menuitem"
+                className="yk-menu-row"
+                tabIndex={moreOpen ? 0 : -1}
+                onClick={() => toggleLang()}
+              >
+                <span className="yk-menu-ico yk-lang-glyph">{glyph(ICONS.translate)}</span>
+                <span className="yk-menu-label">{lang === "en" ? "Language" : "界面与文章语言"}</span>
+                <span className="yk-menu-pill" aria-hidden="true">
+                  <em className={lang === "zh" ? "is-on" : ""}>中</em>
+                  <i>/</i>
+                  <em className={lang === "en" ? "is-on" : ""}>EN</em>
+                </span>
+              </button>
+
+              {/* 3. 天色与明暗主题行 */}
+              <button
+                type="button"
+                role="menuitem"
+                className="yk-menu-row"
+                tabIndex={moreOpen ? 0 : -1}
+                onClick={openSkyMenu}
+              >
+                <span className="yk-menu-ico">{glyph(isNight ? ICONS.moon : ICONS.sun)}</span>
+                <span className="yk-menu-label">{lang === "en" ? "Sky & Theme" : "天色与主题"}</span>
+                <span className="yk-menu-value">
+                  {skyModeLabel(skyMode, lang)}
+                  <i aria-hidden="true">›</i>
+                </span>
+              </button>
+            </div>
+          </div>
+
           <div className="yk-tabbar-host">
             <RollableTabBar
               items={mappedItems}
@@ -528,52 +756,10 @@ export default function SiteChrome({ siteTitle, siteLogo, navItems, initialPath 
           </div>
 
           <div
-            className="yk-lang-fab"
-            role="button"
-            tabIndex={0}
-            aria-label={lang === "en" ? "切换到中文" : "Switch to English"}
-            onClick={(e) => {
-              e.currentTarget.blur();
-              toggleLang();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                toggleLang();
-              }
-            }}
-          >
-            <Glass variant="regular" interactive style={{ width: "100%", height: "100%", borderRadius: "50%" }}>
-              <span className="yk-lang-fab__icon">{glyph(ICONS.translate)}</span>
-            </Glass>
-          </div>
-
-          <div
-            className="yk-sky-fab"
-            role="button"
-            tabIndex={0}
-            aria-label="切换天色"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              openSkyMenu();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                openSkyMenu();
-              }
-            }}
-          >
-            <Glass variant="regular" interactive style={{ width: "100%", height: "100%", borderRadius: "50%" }}>
-              <span className="yk-sky-fab__icon">{glyph(isNight ? ICONS.moon : ICONS.sun)}</span>
-            </Glass>
-          </div>
-
-          <div
             className="yk-search-fab"
             role="button"
             tabIndex={0}
-            aria-label="搜索文章与项目"
+            aria-label={lang === "en" ? "Search posts & projects" : "搜索文章与项目"}
             onClick={(e) => {
               e.currentTarget.blur();
               openSearch();

@@ -3,14 +3,38 @@ import Base from "../layouts/Base.astro";
 import { site } from "../config";
 import { getPosts, postHref, categoryName } from "../lib/content";
 import { loadProjects } from "../lib/projects";
-import { projectCategoryLabel } from "../data/projects";
 import { formatDate } from "../lib/format";
 import GitHubRepoCard from "../components/GitHubRepoCard.astro";
 
+interface HomePick {
+  domain: string;
+  title: string;
+  description: string;
+  href: string;
+}
+
 const posts = (await getPosts()).slice(0, 4);
 const projects = await loadProjects();
-const featuredProjects = projects.filter((item) => item.featured);
+const githubProjects = projects.filter((item) => item.featured && item.isGithub).slice(0, 2);
 const latest = posts[0];
+
+const homeCfg = (site.home || {}) as typeof site.home & { picks?: HomePick[] };
+const picks: HomePick[] = Array.isArray(homeCfg.picks) && homeCfg.picks.length > 0
+  ? homeCfg.picks
+  : [
+      {
+        domain: "yoonkee.com",
+        title: "IP 检测",
+        description: "查看网络出口的归属地、运营商与时区。",
+        href: "/tools/ip",
+      },
+      {
+        domain: "docs.astro.build",
+        title: "Astro 中文文档",
+        description: "搭建这个博客时，我常翻的框架文档。",
+        href: "https://docs.astro.build/zh-cn/",
+      },
+    ];
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -28,109 +52,121 @@ const jsonLd = {
 ---
 
 <Base jsonLd={jsonLd}>
-  <main id="content" class="wrap" data-pagefind-body>
+  <main id="content" class="wrap home-main" data-pagefind-body>
     <span class="sr" data-pagefind-meta="kind">首页</span>
-    <section class="hero">
-      <p class="hello">
-        <span class="dot" aria-hidden="true"></span>
-        <span class="hello-line"><span id="greet">你好</span><span data-i18n="hero.iam">，我是 </span><a class="text-link" href="/about">{site.author.name}</a></span>
-      </p>
-      <h1 data-pagefind-meta="title">{site.tagline}</h1>
-      <p class="lede">{site.description}</p>
-      <div class="hero-bottom">
-        <div class="actions">
-          <a class="btn btn-primary" href="/projects">{site.home?.primaryCta || "浏览项目 →"}</a>
-          <a class="btn btn-ghost" href={latest ? postHref(latest.id) : "/posts"}>{site.home?.secondaryCta || "读最新文章"}</a>
+
+    <!-- 首屏 Hero：开阔留白融入全站莫奈日月左升右落天光剧场 -->
+    <section class="hero home-hero">
+      <div class="home-hero-copy">
+        <div class="hello-bar">
+          <button
+            type="button"
+            class="hello-sky-btn"
+            data-sky-open
+            title="点击预演 24 小时天光与日月轮班"
+            aria-label="点击预演 24 小时天光与日月轮班"
+          >
+            <svg class="hello-ico hello-ico-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.2" />
+              <path d="M12 2.2v2.2M12 19.6v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.2 12h2.2M19.6 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+            </svg>
+            <svg class="hello-ico hello-ico-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.4 14.2A8.4 8.4 0 1 1 9.8 3.6a6.6 6.6 0 0 0 10.6 10.6Z" />
+            </svg>
+            <span id="sky-phase-label" class="hello-phase">晴昼</span>
+            <span class="hello-sep" aria-hidden="true">·</span>
+            <time id="clock-time" datetime="">--:--</time>
+          </button>
+          <span class="hello-dot" aria-hidden="true">·</span>
+          <span class="hello-line">
+            <span id="greet">你好</span><span data-i18n="hero.iam">，我是 </span><a class="hello-author" href="/about" data-no-translate>{site.author.name}</a>
+          </span>
         </div>
-        <div class="clock" data-sky-open role="button" tabindex="0" title="点击调节背景天色" aria-label="点击调节背景天色">
-          <time id="clock-time" datetime="">--:--</time>
-          <span id="clock-period"> </span>
+
+        <h1 data-pagefind-meta="title">{site.tagline}</h1>
+        <p class="lede">{site.description}</p>
+
+        <div class="home-actions">
+          <a class="btn btn-primary btn-pill" href={latest ? postHref(latest.id) : "/posts"}>
+            <span class="btn-pill-label">{site.home?.primaryCta || "读最新文章"}</span>
+            <span class="btn-pill-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="home-about-link" href="/about">
+            <span data-i18n="home.aboutMe">{site.home?.secondaryCta || "关于我"}</span>
+            <span class="home-about-arrow" aria-hidden="true">↗</span>
+          </a>
         </div>
       </div>
     </section>
 
-    <section class="section reveal" aria-labelledby="featured-title">
-      <div class="section-head">
-        <h2 id="featured-title">{site.home?.featuredHeading || "精选项目"}</h2>
-        <a class="text-link" href="/projects">{site.home?.featuredMore || "全部项目 →"}</a>
-      </div>
-      <div class="feature-grid">
-        {
-          featuredProjects.map((item) =>
-            item.video || item.category === "video" ? (
-              <div class="feature feature-video card">
-                <img src={item.poster} alt="" width="1200" height="750" />
-                <a class="feature-hit" href={`/projects#${item.slug}`}>
-                  <span class="sr">{item.title}</span>
-                </a>
-                <span class="badge on-media">{projectCategoryLabel(item.category)}</span>
-                {item.video && (
-                  <button
-                    class="play"
-                    type="button"
-                    data-play={item.video}
-                    data-poster={item.poster}
-                    aria-label={`播放 ${item.name} 的演示`}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-                      <path d="M9 7.5v9l8-4.5-8-4.5z" />
-                    </svg>
-                  </button>
-                )}
-                <div class="feature-caption">
-                  <strong>{item.title}</strong>
-                </div>
-              </div>
-            ) : item.isGithub ? (
-              <GitHubRepoCard project={item} onSky />
-            ) : (
-              <a
-                class="feature glass card"
-                href={item.href}
-                target={/^https?:\/\//i.test(item.href) ? "_blank" : undefined}
-                rel={/^https?:\/\//i.test(item.href) ? "noopener noreferrer" : undefined}
-              >
-                <div class="feature-copy">
-                  <div class="feature-top">
-                    <span class="badge">{projectCategoryLabel(item.category)}</span>
-                    {item.language && <span class="stars">{item.language}</span>}
+    <!-- 下半屏双栏：左主栏「最近写的」无框编辑部文章流 + 右侧栏「项目与收藏」纸感卡片栈 -->
+    <div class="home-board">
+      <section class="home-col-main" aria-labelledby="latest-title">
+        <div class="board-head">
+          <h2 id="latest-title">{site.home?.latestHeading || "最近写的"}</h2>
+          <a class="text-link" href="/posts">{site.home?.latestMore || "全部文章 →"}</a>
+        </div>
+
+        <ol class="editorial-list">
+          {
+            posts.map((post) => (
+              <li class="editorial-item">
+                <a class="editorial-link" href={postHref(post.id)}>
+                  <div class="editorial-meta">
+                    <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                    <span class="editorial-cat">{categoryName(post.data.category)}</span>
                   </div>
-                  <h3>{item.title}</h3>
-                  <p class="repo">{item.repoSlug}</p>
-                </div>
-              </a>
-            ),
-          )
-        }
-      </div>
-    </section>
+                  <h3 class="editorial-title">{post.data.title}</h3>
+                  <p class="editorial-excerpt">{post.data.description}</p>
+                  <span class="editorial-more">
+                    <span data-i18n="home.readMore">继续阅读</span>
+                    <i aria-hidden="true">→</i>
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
 
-    <section class="section reveal" aria-labelledby="latest-title">
-      <div class="section-head">
-        <h2 id="latest-title">{site.home?.latestHeading || "最新文章"}</h2>
-        <a class="text-link" href="/posts">{site.home?.latestMore || "全部文章 →"}</a>
-      </div>
-      <ol class="post-list">
-        {
-          posts.map((post) => (
-            <li>
-              <a href={postHref(post.id)}>
-                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-                <strong>{post.data.title}</strong>
-                <span class="meta-side">{categoryName(post.data.category)}</span>
-                <p>{post.data.description}</p>
-              </a>
-            </li>
-          ))
-        }
-      </ol>
-    </section>
+      <aside class="home-col-side" aria-labelledby="featured-title">
+        <div class="board-head board-head-side">
+          <h2 id="featured-title">{site.home?.featuredHeading || "项目与收藏"}</h2>
+          <a class="text-link" href="/projects">{site.home?.featuredMore || "全部项目 →"}</a>
+        </div>
+
+        <div class="side-stack">
+          {
+            picks.map((pick) => {
+              const external = /^https?:\/\//i.test(pick.href);
+              return (
+                <a
+                  class="pick-card"
+                  href={pick.href}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
+                >
+                  <span class="pick-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 15H7a5 5 0 0 1 0-10h3M15 9h2a5 5 0 0 1 0 10h-3M8.5 12h7" />
+                    </svg>
+                  </span>
+                  <span class="pick-body">
+                    <span class="pick-domain" data-no-translate>{pick.domain}</span>
+                    <strong class="pick-title">{pick.title}</strong>
+                    <span class="pick-desc">{pick.description}</span>
+                  </span>
+                  <svg class="pick-arrow" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75" />
+                  </svg>
+                </a>
+              );
+            })
+          }
+
+          {githubProjects.map((item) => <GitHubRepoCard project={item} onSky />)}
+        </div>
+      </aside>
+    </div>
   </main>
 </Base>
-
-<style>
-  .title-break { display: none; }
-  @media (min-width: 860px) {
-    .title-break { display: inline; }
-  }
-</style>

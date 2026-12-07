@@ -13,18 +13,26 @@ const sky = (): SkyApi | undefined =>
   typeof window !== "undefined" ? (window as any).__sky : undefined;
 
 const SKY_MODE_ITEMS_ZH = [
-  { value: "auto", label: "自动" },
+  { value: "auto", label: "实时" },
   { value: "noon", label: "正午" },
-  { value: "midnight", label: "午夜" },
+  { value: "midnight", label: "月夜" },
   { value: "custom", label: "自定" },
 ];
 
 const SKY_MODE_ITEMS_EN = [
-  { value: "auto", label: "Auto" },
+  { value: "auto", label: "Live" },
   { value: "noon", label: "Noon" },
-  { value: "midnight", label: "Midnight" },
+  { value: "midnight", label: "Night" },
   { value: "custom", label: "Custom" },
 ];
+
+const SKY_STOPS = [
+  { id: "dawn", mins: 345, zh: "日出", en: "Sunrise", range: [325, 415] },
+  { id: "noon", mins: 720, zh: "正午", en: "Noon", range: [640, 810] },
+  { id: "sunset", mins: 1055, zh: "日落", en: "Sunset", range: [1010, 1074] },
+  { id: "afterglow", mins: 1092, zh: "余晖", en: "Afterglow", range: [1075, 1115] },
+  { id: "moon", mins: 1320, zh: "月夜", en: "Moonlight", range: [1180, 1439] },
+] as const;
 
 function formatClockLabel(mins: number, lang: SiteLang): string {
   const engine = typeof window !== "undefined" ? (window as any).__SKY_ENGINE__ : undefined;
@@ -36,20 +44,20 @@ function formatClockLabel(mins: number, lang: SiteLang): string {
   return `${hh}:${mm}`;
 }
 
-/** 天色调节抽屉。由顶部太阳/月亮按钮或首页时钟触发，内置 Glisse 分段器与折射放大天色渐变滑条。 */
+/** 天光预演与时间调节抽屉：支持实时/固定模式切换、24 小时连续色温滑杆及五段代表性光影锚点一键预演。 */
 export default function SkySheet() {
   const [lang] = useSiteLang();
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<{ mode: string; minutes: number }>({
     mode: "auto",
-    minutes: 724,
+    minutes: 720,
   });
 
   const syncFromEngine = useCallback(() => {
     const cur = sky()?.state?.();
     if (cur) {
-      setState({ mode: cur.mode || "auto", minutes: Math.round(cur.minutes ?? 724) });
+      setState({ mode: cur.mode || "auto", minutes: Math.round(cur.minutes ?? 720) });
     }
   }, []);
 
@@ -92,7 +100,6 @@ export default function SkySheet() {
     };
   }, [syncFromEngine]);
 
-  // 打开抽屉时将初始焦点落在无描边的 dialog 容器自身，避免首个分段按钮出现多余焦点环
   useEffect(() => {
     if (!open) return;
     requestAnimationFrame(() => {
@@ -105,13 +112,13 @@ export default function SkySheet() {
       ref={sheetRef}
       tabIndex={-1}
       className="yk-sky-sheet"
-      aria-label={lang === "en" ? "Sky & Time" : "天空时间"}
+      aria-label={lang === "en" ? "Sky Light Preview" : "天光预演"}
       open={open}
       onOpenChange={setOpen}
     >
       <div className="yk-sky-seg" data-lg-no-drag>
         <SegmentedControl
-          aria-label={lang === "en" ? "Sky Mode" : "天空模式"}
+          aria-label={lang === "en" ? "Sky Mode" : "天光模式"}
           size="md"
           value={state.mode}
           items={lang === "en" ? SKY_MODE_ITEMS_EN : SKY_MODE_ITEMS_ZH}
@@ -125,13 +132,13 @@ export default function SkySheet() {
 
       <div className="yk-sky-slider-block">
         <div className="yk-sky-head">
-          <span>{lang === "en" ? "Drag to preview sky at any hour" : "自由拖动天色时间"}</span>
+          <span>{lang === "en" ? "Drag to preview 24h sun & moon light" : "天光预演 · 拖动查看日月轮班光照"}</span>
           <strong className="yk-sky-readout">{formatClockLabel(state.minutes, lang)}</strong>
         </div>
 
         <Slider
           className="yk-sky-slider"
-          aria-label="拖动天色时间"
+          aria-label={lang === "en" ? "Drag sky time" : "拖动天色时间"}
           min={0}
           max={1439}
           step={1}
@@ -144,12 +151,24 @@ export default function SkySheet() {
           onPointerCancel={() => sky()?.flushSave()}
         />
 
-        <div className="yk-sky-ticks" aria-hidden="true">
-          <span>00:00</span>
-          <span>06:00</span>
-          <span>12:00</span>
-          <span>18:00</span>
-          <span>24:00</span>
+        <div className="yk-sky-stops" data-lg-no-drag>
+          {SKY_STOPS.map((st) => {
+            const active =
+              state.minutes >= st.range[0] && state.minutes <= st.range[1];
+            return (
+              <button
+                key={st.id}
+                type="button"
+                className={`yk-sky-stop-chip ${active ? "is-on" : ""}`}
+                onClick={() => {
+                  setState({ mode: "custom", minutes: st.mins });
+                  sky()?.setTime(st.mins, false);
+                }}
+              >
+                {lang === "en" ? st.en : st.zh}
+              </button>
+            );
+          })}
         </div>
       </div>
     </Sheet>

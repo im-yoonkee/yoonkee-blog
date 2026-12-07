@@ -37,6 +37,7 @@ const {
 } = Astro.props;
 
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const pageKind = path === "/" ? "home" : path.startsWith("/posts/") ? "post" : "inner";
 const canonical = absoluteUrl(path);
 const fullTitle = title === site.title ? `${site.title} · ${site.tagline}` : `${title} · ${site.title}`;
 const metaDescription =
@@ -115,7 +116,7 @@ const iconType = logoHref.endsWith(".svg")
         document.addEventListener("astro:before-swap", (e) => {
           const curRoot = document.documentElement;
           const nextRoot = e.newDocument.documentElement;
-          for (const attr of ["data-ink", "data-theme", "data-sky-mode", "data-sky-tint", "data-cat", "data-lang", "lang"]) {
+          for (const attr of ["data-ink", "data-theme", "data-sky-mode", "data-sky-tint", "data-sky-duty", "data-lang", "lang"]) {
             const val = curRoot.getAttribute(attr);
             if (val !== null) nextRoot.setAttribute(attr, val);
             else nextRoot.removeAttribute(attr);
@@ -161,23 +162,37 @@ const iconType = logoHref.endsWith(".svg")
       )
     }
   </head>
-  <body>
+  <body data-page={pageKind}>
     <a class="skip" href="#content">跳到正文</a>
     <div class="sky" transition:persist="sky" aria-hidden="true">
       <div class="sky-base"></div>
+      <div class="sky-horizon-wash"></div>
       <div class="sky-sun"></div>
       <div class="celestial" data-celestial>
-        <img class="orb sun" src="/art/sun.webp" width="794" height="807" alt="" decoding="async" loading="lazy" />
-        <img class="orb moon" src="/art/moon.webp" width="700" height="743" alt="" decoding="async" loading="lazy" />
-        <img class="cloud c1" src="/art/cloud1.webp" width="900" height="446" alt="" decoding="async" loading="lazy" />
-        <img class="cloud c2" src="/art/cloud2.webp" width="900" height="506" alt="" decoding="async" loading="lazy" />
-        <img class="cloud c3" src="/art/cloud3.webp" width="748" height="376" alt="" decoding="async" loading="lazy" />
+        <div class="orb-wrap sun-wrap">
+          <div class="orb-halo sun-halo"></div>
+          <img class="orb sun" src="/art/sun.webp" width="173" height="173" alt="" decoding="async" fetchpriority="high" />
+          <div class="orb-tint sun-tint"></div>
+        </div>
+        <div class="orb-wrap moon-wrap">
+          <div class="orb-halo moon-halo"></div>
+          <img class="orb moon" src="/art/moon.webp" width="270" height="295" alt="" decoding="async" />
+          <div class="orb-tint moon-tint"></div>
+        </div>
+        <img class="cloud c1" src="/art/cloud1.webp" width="452" height="171" alt="" decoding="async" />
+        <img class="cloud c2" src="/art/cloud2.webp" width="452" height="171" alt="" decoding="async" loading="lazy" />
+        <img class="cloud c3" src="/art/cloud3.webp" width="451" height="171" alt="" decoding="async" loading="lazy" />
         <div class="stars" aria-hidden="true">
-          <i style="left:8%;top:12%"></i><i style="left:18%;top:22%"></i><i style="left:27%;top:8%"></i>
-          <i style="left:36%;top:18%"></i><i style="left:46%;top:6%"></i><i style="left:54%;top:16%"></i>
-          <i style="left:63%;top:9%"></i><i style="left:72%;top:20%"></i><i style="left:81%;top:7%"></i>
-          <i style="left:90%;top:15%"></i><i style="left:14%;top:32%"></i><i style="left:42%;top:28%"></i>
-          <i style="left:68%;top:30%"></i><i style="left:86%;top:26%"></i>
+          <img class="star-flare sf-1" src="/art/star.webp" width="188" height="214" alt="" decoding="async" loading="lazy" />
+          <img class="star-flare sf-2" src="/art/star.webp" width="188" height="214" alt="" decoding="async" loading="lazy" />
+          <img class="star-flare sf-3" src="/art/star.webp" width="188" height="214" alt="" decoding="async" loading="lazy" />
+          <img class="star-flare sf-4" src="/art/star.webp" width="188" height="214" alt="" decoding="async" loading="lazy" />
+          <img class="star-flare sf-5" src="/art/star.webp" width="188" height="214" alt="" decoding="async" loading="lazy" />
+          <i style="left:8%;top:12%"></i><i style="left:18%;top:22%"></i><i style="left:29%;top:8%"></i>
+          <i style="left:36%;top:19%"></i><i style="left:46%;top:6%"></i><i style="left:54%;top:16%"></i>
+          <i style="left:61%;top:9%"></i><i style="left:73%;top:21%"></i><i style="left:81%;top:7%"></i>
+          <i style="left:91%;top:15%"></i><i style="left:14%;top:31%"></i><i style="left:43%;top:28%"></i>
+          <i style="left:69%;top:30%"></i><i style="left:86%;top:27%"></i>
         </div>
       </div>
     </div>
@@ -185,18 +200,6 @@ const iconType = logoHref.endsWith(".svg")
       <div class="read-progress" aria-hidden="true"><span></span></div>
     )}
     <Nav path={path} />
-    <div class="companion" transition:persist="companion" data-companion>
-      <button class="companion-hide" type="button" aria-label="藏起小猫">×</button>
-      <button class="companion-stage" type="button" aria-label="一只跟着时间作息的小猫">
-        <img data-pose="stretch" src="/art/cat_stretch.webp" width="640" height="712" alt="" decoding="async" loading="lazy" />
-        <img data-pose="work" class="is-on" src="/art/cat_work.webp" width="640" height="586" alt="" decoding="async" loading="lazy" />
-        <img data-pose="watch" src="/art/cat_watch.webp" width="617" height="875" alt="" decoding="async" loading="lazy" />
-        <img data-pose="sit" src="/art/cat_sit.webp" width="640" height="835" alt="" decoding="async" loading="lazy" />
-        <img data-pose="sleep" src="/art/cat_sleep.webp" width="640" height="441" alt="" decoding="async" loading="lazy" />
-        <span class="zzz" aria-hidden="true">z</span>
-      </button>
-      <button class="companion-show" type="button" hidden aria-label="把小猫请回来">猫</button>
-    </div>
     <slot />
     <Footer />
     <BgmPlayer />
