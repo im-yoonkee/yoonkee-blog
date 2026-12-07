@@ -26,7 +26,7 @@ interface Props {
 const {
   title = site.title,
   description = site.description,
-  ogImage = "/og/site-card.png",
+  ogImage,
   type = "website",
   published,
   updated,
@@ -36,23 +36,50 @@ const {
   noindex = false,
 } = Astro.props;
 
+type ShareMode = "homepage" | "none" | "sky" | "custom";
+const shareCfg =
+  (
+    site as {
+      share?: { mode?: ShareMode; title?: string; description?: string; image?: string };
+    }
+  ).share ?? {};
+const shareMode: ShareMode = (shareCfg.mode as ShareMode) || "homepage";
+
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const pageKind = path === "/" ? "home" : path.startsWith("/posts/") ? "post" : "inner";
 const canonical = absoluteUrl(path);
 const fullTitle = title === site.title ? `${site.title} · ${site.tagline}` : `${title} · ${site.title}`;
+const shareTitle =
+  pageKind === "home" && (shareCfg.title || "").trim()
+    ? (shareCfg.title || "").trim()
+    : fullTitle;
+
 const richSiteBio =
   [
+    (shareCfg.description || "").trim(),
     (site as { footerBio?: string }).footerBio,
     [site.author.headline, site.author.bio].filter(Boolean).map((s) => s.trim()).join(" · "),
     site.author.bio,
   ]
     .map((s) => (s || "").trim())
-    .find((s) => s.length >= 12) || (site.author.bio || "").trim();
+    .find((s) => s.length >= 4) || (site.author.bio || "").trim();
+
 const metaDescription =
-  (description || "").trim().length >= 12
-    ? description.trim()
-    : richSiteBio || (description || "").trim();
-const image = new URL(ogImage, site.url).href;
+  pageKind === "home" && (shareCfg.description || "").trim()
+    ? (shareCfg.description || "").trim()
+    : (description || "").trim().length >= 8
+      ? (description || "").trim()
+      : richSiteBio || (description || "").trim();
+
+const resolvedOgPath = (() => {
+  if (typeof ogImage === "string") return ogImage.trim();
+  if (shareMode === "none") return "";
+  if (shareMode === "sky") return "/og/monet-sky.png";
+  if (shareMode === "custom") return (shareCfg.image || "").trim() || "/og/home-preview.png";
+  return "/og/home-preview.png";
+})();
+
+const image = resolvedOgPath ? new URL(resolvedOgPath, site.url).href : "";
 const umamiOn = Boolean(site.umami.scriptUrl && site.umami.websiteId);
 ---
 
@@ -68,25 +95,30 @@ const umamiOn = Boolean(site.umami.scriptUrl && site.umami.websiteId);
     <meta name="author" content={site.author.name} />
     <meta name="theme-color" content="#a3bdd2" />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta property="og:title" content={fullTitle} />
+    <meta property="og:title" content={shareTitle} />
     <meta property="og:description" content={metaDescription} />
     <meta property="og:type" content={type} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={image} />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={fullTitle} />
+    {
+      image && (
+        <>
+          <meta property="og:image" content={image} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={shareTitle} />
+        </>
+      )
+    }
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:site_name" content={site.title} />
     {published && <meta property="article:published_time" content={published.toISOString()} />}
     {updated && <meta property="article:modified_time" content={updated.toISOString()} />}
     {tags.map((tag) => <meta property="article:tag" content={tag} />)}
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    <meta name="twitter:title" content={shareTitle} />
     <meta name="twitter:description" content={metaDescription} />
-    <meta name="twitter:image" content={image} />
-    <meta name="twitter:image:alt" content={fullTitle} />
+    {image && <meta name="twitter:image" content={image} />}
+    {image && <meta name="twitter:image:alt" content={shareTitle} />}
     <link rel="icon" href="/favicon-badge.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <script is:inline>

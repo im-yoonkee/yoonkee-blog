@@ -3,6 +3,12 @@
   "logo": "/images/8347363d04bdd4c1d28c239ac2502f33-7516.png",
   "tagline": "欢迎来到我的世界",
   "description": "",
+  "share": {
+    "mode": "homepage",
+    "title": "Yoonkee · 欢迎来到我的世界",
+    "description": "记录大学期间从零探索 AI 与全栈开发的过程，留存踩过的真坑、顺手造的小工具与日常思考。",
+    "image": ""
+  },
   "url": "https://yoonkee.com",
   "lang": "zh-CN",
   "author": {

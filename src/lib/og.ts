@@ -18,7 +18,7 @@ const fonts = [
 const NO_LINE_START_PUNCT = new Set([..."，。、；：！？）》」』】〉》”’.,:;!?)"]);
 
 /**
- * 仅在中日韩字符侧插入零宽断行点，保护英文单词不被劈开，同时遵循中文标点避头禁则
+ * 仅在中日韩字符侧插入零宽断行点，保护英文单词完整且遵循中文标点避头禁则
  */
 function breakable(text: string) {
   let out = "";
@@ -41,31 +41,11 @@ function breakable(text: string) {
   return out;
 }
 
-/**
- * 智能截断摘要：若截断点恰好切在英文单词/数字中间，自动顺延补全该单词（或回退）避免出现 Cur… / Gli…
- */
 function clampText(text: string, maxChars: number) {
   const clean = text.replace(/\s+/g, " ").trim();
   const chars = [...clean];
   if (chars.length <= maxChars) return clean;
-  let end = maxChars - 1;
-  const isWordChar = (ch?: string) => Boolean(ch && /[A-Za-z0-9._-]/.test(ch));
-  if (isWordChar(chars[end - 1]) && isWordChar(chars[end])) {
-    let forward = end;
-    while (forward < chars.length && isWordChar(chars[forward]) && forward - end <= 8) {
-      forward++;
-    }
-    if (forward - end <= 8) {
-      end = forward;
-    } else {
-      while (end > 0 && isWordChar(chars[end - 1])) {
-        end--;
-      }
-    }
-  }
-  if (end >= chars.length) return clean;
-  const sliced = chars.slice(0, end).join("").replace(/[，、；：,\s]+$/, "");
-  return sliced + "…";
+  return chars.slice(0, maxChars - 1).join("").replace(/[，、；：,\s]+$/, "") + "…";
 }
 
 function resolvePublicFile(webPath?: string) {
@@ -75,10 +55,7 @@ function resolvePublicFile(webPath?: string) {
   return existsSync(full) ? full : null;
 }
 
-/**
- * 安全裁除 WebP 艺术素材最外圈可能残留的 2~4px 截图边线
- */
-async function loadCleanArtPng(filePath: string, targetW: number, targetH: number, cropRight = 4) {
+async function loadCleanArtPng(filePath: string, targetW: number, targetH: number, cropRight = 6) {
   const meta = await sharp(filePath).metadata();
   const w = meta.width || targetW;
   const h = meta.height || targetH;
@@ -97,17 +74,6 @@ async function loadCleanArtPng(filePath: string, targetW: number, targetH: numbe
     .png()
     .toBuffer();
 }
-
-interface BaseAssets {
-  skyBackdropPng: Buffer;
-  farCloudPng: Buffer;
-  sunPng: Buffer;
-  frontCloudPng: Buffer;
-  avatarDataUri: string | null;
-  badgeIconDataUri: string;
-}
-
-let cachedAssetsPromise: Promise<BaseAssets> | null = null;
 
 /**
  * 渲染深浅背景通用的莫奈晴空圆角流云站点图标
@@ -162,91 +128,116 @@ export async function renderSiteBadgeIcon(size = 180): Promise<Buffer> {
   return baseBg;
 }
 
-/**
- * 惰性初始化并缓存所有静态图像层
- */
-async function getBaseAssets(): Promise<BaseAssets> {
-  if (!cachedAssetsPromise) {
-    cachedAssetsPromise = (async () => {
-      // 卡片固定几何：x=56, y=52, width=732, height=526 (右边缘 788，底边缘 578，四周完整呼吸空间)
-      // 右侧莫奈金日中心：cx=962, cy=200 (直径 252 => left=836, top=74)
-      const backdropSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-        <defs>
-          <linearGradient id="monetSky" x1="0.16" y1="0" x2="0.84" y2="1">
-            <stop offset="0%" stop-color="#4e88bf"/>
-            <stop offset="46%" stop-color="#82b5dc"/>
-            <stop offset="82%" stop-color="#c3def0"/>
-            <stop offset="100%" stop-color="#eaf2f9"/>
-          </linearGradient>
-          <radialGradient id="outerSunGlow" cx="962" cy="200" r="380" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.82"/>
-            <stop offset="44%" stop-color="#ffe194" stop-opacity="0.36"/>
-            <stop offset="78%" stop-color="#ffd57e" stop-opacity="0.10"/>
-            <stop offset="100%" stop-color="#ffd57e" stop-opacity="0"/>
-          </radialGradient>
-          <radialGradient id="innerSunCore" cx="962" cy="200" r="172" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#fffef2" stop-opacity="0.96"/>
-            <stop offset="64%" stop-color="#ffebad" stop-opacity="0.54"/>
-            <stop offset="100%" stop-color="#ffebad" stop-opacity="0"/>
-          </radialGradient>
-          <radialGradient id="bottomGlow" cx="420" cy="600" r="560" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52"/>
-            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-          </radialGradient>
-          <filter id="cardShadow" x="-12%" y="-12%" width="130%" height="136%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="22"/>
-            <feOffset dx="0" dy="16" result="offsetblur"/>
-            <feComponentTransfer>
-              <feFuncA type="linear" slope="0.18"/>
-            </feComponentTransfer>
-            <feMerge>
-              <feMergeNode/>
-            </feMerge>
-          </filter>
-        </defs>
-        <rect width="1200" height="630" fill="url(#monetSky)"/>
-        <rect width="1200" height="630" fill="url(#bottomGlow)"/>
-        <circle cx="962" cy="200" r="380" fill="url(#outerSunGlow)"/>
-        <circle cx="962" cy="200" r="172" fill="url(#innerSunCore)"/>
-        <rect x="56" y="52" width="732" height="526" rx="38" fill="#0d2b4d" filter="url(#cardShadow)"/>
-      </svg>`;
+interface SkyArtCache {
+  pureArtPng: Buffer;
+  postCanvasPng: Buffer;
+  logoDarkDataUri: string | null;
+}
 
-      const skyBackdropPng = await sharp(Buffer.from(backdropSvg)).png().toBuffer();
+let skyArtCachePromise: Promise<SkyArtCache> | null = null;
 
+async function getSkyArtCache(): Promise<SkyArtCache> {
+  if (!skyArtCachePromise) {
+    skyArtCachePromise = (async () => {
       const sunPath = path.join(rootDir, "public/art/sun.webp");
       const cloud1Path = path.join(rootDir, "public/art/cloud1.webp");
       const cloud2Path = path.join(rootDir, "public/art/cloud2.webp");
 
-      const [sunPng, farCloudPng, frontCloudPng, badgeBuf] = await Promise.all([
-        loadCleanArtPng(sunPath, 252, 252, 2),
-        loadCleanArtPng(cloud2Path, 296, 112, 6),
-        loadCleanArtPng(cloud1Path, 452, 170, 6),
-        renderSiteBadgeIcon(128),
+      const [sunBig, cloudMain, cloudFar, sunPost, cloudPost] = await Promise.all([
+        loadCleanArtPng(sunPath, 248, 248, 2),
+        loadCleanArtPng(cloud1Path, 580, 218, 6),
+        loadCleanArtPng(cloud2Path, 380, 144, 6),
+        loadCleanArtPng(sunPath, 208, 208, 2),
+        loadCleanArtPng(cloud1Path, 440, 166, 6),
       ]);
 
-      let avatarDataUri: string | null = null;
-      const avatarFile = resolvePublicFile(site.author?.avatar);
-      if (avatarFile) {
-        const avatarBuf = await sharp(avatarFile)
-          .resize(176, 176, { fit: "cover" })
+      // 1) 纯莫奈无字暖光晴空画幅（中心偏右黄金分割构图）
+      const pureSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+        <defs>
+          <linearGradient id="s" x1="0.18" y1="0" x2="0.82" y2="1">
+            <stop offset="0%" stop-color="#6fa5d4"/>
+            <stop offset="52%" stop-color="#a6cae6"/>
+            <stop offset="100%" stop-color="#e8f1f8"/>
+          </linearGradient>
+          <radialGradient id="g" cx="734" cy="216" r="350" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fff6cf" stop-opacity="0.85"/>
+            <stop offset="48%" stop-color="#ffe5a3" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#ffe5a3" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="630" fill="url(#s)"/>
+        <circle cx="734" cy="216" r="350" fill="url(#g)"/>
+      </svg>`;
+
+      const pureArtPng = await sharp(Buffer.from(pureSvg))
+        .composite([
+          { input: cloudFar, left: 138, top: 96 },
+          { input: sunBig, left: 610, top: 92 },
+          { input: cloudMain, left: 390, top: 248 },
+        ])
+        .png({ compressionLevel: 9 })
+        .toBuffer();
+
+      // 2) 文章详情页极简无框天光底布（复刻网站首页清朗留白美学，不加繁琐白框）
+      const postSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+        <defs>
+          <linearGradient id="ps" x1="0.15" y1="0" x2="0.85" y2="1">
+            <stop offset="0%" stop-color="#7fb1da"/>
+            <stop offset="54%" stop-color="#b4d3ea"/>
+            <stop offset="100%" stop-color="#eaeff4"/>
+          </linearGradient>
+          <radialGradient id="pg" cx="924" cy="186" r="320" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fff6cf" stop-opacity="0.84"/>
+            <stop offset="50%" stop-color="#ffe5a3" stop-opacity="0.30"/>
+            <stop offset="100%" stop-color="#ffe5a3" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="630" fill="url(#ps)"/>
+        <circle cx="924" cy="186" r="320" fill="url(#pg)"/>
+      </svg>`;
+
+      const postCanvasPng = await sharp(Buffer.from(postSvg))
+        .composite([
+          { input: sunPost, left: 820, top: 82 },
+          { input: cloudPost, left: 734, top: 218 },
+        ])
+        .png()
+        .toBuffer();
+
+      let logoDarkDataUri: string | null = null;
+      const logoFile = resolvePublicFile((site as { logo?: string }).logo);
+      if (logoFile) {
+        const buf = await sharp(logoFile)
+          .trim()
+          .resize(44, 34, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
           .png()
           .toBuffer();
-        avatarDataUri = `data:image/png;base64,${avatarBuf.toString("base64")}`;
+        logoDarkDataUri = `data:image/png;base64,${buf.toString("base64")}`;
       }
 
-      const badgeIconDataUri = `data:image/png;base64,${badgeBuf.toString("base64")}`;
-
-      return {
-        skyBackdropPng,
-        farCloudPng,
-        sunPng,
-        frontCloudPng,
-        avatarDataUri,
-        badgeIconDataUri,
-      };
+      return { pureArtPng, postCanvasPng, logoDarkDataUri };
     })();
   }
-  return cachedAssetsPromise;
+  return skyArtCachePromise;
+}
+
+/**
+ * 输出零文字纯视觉莫奈暖光晴空画幅
+ */
+export async function renderMonetSkyArt(): Promise<Buffer> {
+  const cache = await getSkyArtCache();
+  return cache.pureArtPng;
+}
+
+/**
+ * 返回网站首页实景预览图 Buffer（若静态截图存在则直接输出，否则回退纯莫奈晴空画幅）
+ */
+export async function renderHomePreview(): Promise<Buffer> {
+  const shotFile = path.join(rootDir, "public/og/home-preview.png");
+  if (existsSync(shotFile)) {
+    return readFileSync(shotFile);
+  }
+  return renderMonetSkyArt();
 }
 
 export interface RenderOgInput {
@@ -258,49 +249,16 @@ export interface RenderOgInput {
   tags?: string[];
 }
 
-function buildDotBadge(label: string, dotColor: string) {
-  return {
-    type: "div",
-    props: {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: "9px",
-        padding: "8px 17px",
-        borderRadius: "999px",
-        background: "rgba(255, 255, 255, 0.88)",
-        border: "1.5px solid rgba(116, 166, 212, 0.36)",
-        color: "#1f3f63",
-        fontSize: "19px",
-        fontWeight: 700,
-      },
-      children: [
-        {
-          type: "div",
-          props: {
-            style: {
-              width: "9px",
-              height: "9px",
-              borderRadius: "999px",
-              background: dotColor,
-            },
-          },
-        },
-        {
-          type: "div",
-          props: {
-            style: { display: "flex" },
-            children: label,
-          },
-        },
-      ],
-    },
-  };
-}
-
+/**
+ * 渲染极简呼吸感分享图（首页直接返回真实首页画面；文章页采用与首页一致的无框天光极简排版，拒绝冗余堆砌）
+ */
 export async function renderOg(input: RenderOgInput): Promise<Buffer> {
-  const assets = await getBaseAssets();
   const kind = input.kind ?? (input.kicker ? "post" : "home");
+  if (kind === "home") {
+    return renderHomePreview();
+  }
+
+  const cache = await getSkyArtCache();
   const brandTitle = (site.title || "Yoonkee").trim();
   const hostLabel = (() => {
     try {
@@ -310,359 +268,12 @@ export async function renderOg(input: RenderOgInput): Promise<Buffer> {
     }
   })();
 
-  const avatarSrc = assets.avatarDataUri || assets.badgeIconDataUri;
-  const rawTitle = input.title.trim() || site.tagline || brandTitle;
+  const rawTitle = clampText(input.title.trim() || brandTitle, 40);
+  const len = [...rawTitle].length;
+  const titleSize = len > 26 ? 48 : len > 16 ? 56 : 64;
+  const metaLine = [input.detail, input.kicker].filter(Boolean).join("  ·  ");
 
-  let cardChildren: unknown[];
-
-  if (kind === "home") {
-    const headline = (site.author?.headline || "AI & Agent 探索者 / Vibe Coding 实践")
-      .trim()
-      .replace(/\s*\/\s*/g, " · ");
-    const bioSummary = clampText(
-      input.description ||
-        site.description ||
-        (site as { footerBio?: string }).footerBio ||
-        "记录大学期间从零探索 AI 与全栈开发的过程，留存踩过的真坑、顺手造的小工具与日常思考。",
-      52,
-    );
-    const homeTitleSize = [...rawTitle].length > 12 ? 56 : 66;
-
-    cardChildren = [
-      // 顶部栏：手绘头像 + 品牌名称 + 域名胶囊 + 身份副标
-      {
-        type: "div",
-        props: {
-          style: {
-            display: "flex",
-            alignItems: "center",
-            gap: "20px",
-          },
-          children: [
-            {
-              type: "img",
-              props: {
-                src: avatarSrc,
-                width: 86,
-                height: 86,
-                style: {
-                  width: "86px",
-                  height: "86px",
-                  borderRadius: "24px",
-                  border: "3px solid #ffffff",
-                  boxShadow: "0 8px 18px rgba(20, 50, 84, 0.12)",
-                  objectFit: "cover",
-                },
-              },
-            },
-            {
-              type: "div",
-              props: {
-                style: {
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "6px",
-                },
-                children: [
-                  {
-                    type: "div",
-                    props: {
-                      style: {
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "12px",
-                      },
-                      children: [
-                        {
-                          type: "div",
-                          props: {
-                            style: {
-                              display: "flex",
-                              fontSize: "36px",
-                              fontWeight: 700,
-                              color: "#0f1824",
-                              letterSpacing: "-0.02em",
-                              lineHeight: 1.08,
-                            },
-                            children: brandTitle,
-                          },
-                        },
-                        {
-                          type: "div",
-                          props: {
-                            style: {
-                              display: "flex",
-                              alignItems: "center",
-                              padding: "4px 14px",
-                              borderRadius: "999px",
-                              background: "rgba(37, 99, 235, 0.11)",
-                              border: "1px solid rgba(37, 99, 235, 0.22)",
-                              color: "#1d58a8",
-                              fontSize: "19px",
-                              fontWeight: 700,
-                            },
-                            children: hostLabel,
-                          },
-                        },
-                      ],
-                    },
-                  },
-                  {
-                    type: "div",
-                    props: {
-                      style: {
-                        display: "flex",
-                        fontSize: "20px",
-                        fontWeight: 400,
-                        color: "#485a6e",
-                      },
-                      children: breakable(headline),
-                    },
-                  },
-                ],
-              },
-            },
-          ],
-        },
-      },
-
-      // 中部视觉重心：超大号粗体主标题 + 温润简介
-      {
-        type: "div",
-        props: {
-          style: {
-            display: "flex",
-            flexDirection: "column",
-            gap: "15px",
-            maxWidth: "596px",
-          },
-          children: [
-            {
-              type: "div",
-              props: {
-                style: {
-                  display: "flex",
-                  fontSize: `${homeTitleSize}px`,
-                  fontWeight: 700,
-                  color: "#0e1724",
-                  lineHeight: 1.14,
-                  letterSpacing: "-0.025em",
-                },
-                children: breakable(rawTitle),
-              },
-            },
-            {
-              type: "div",
-              props: {
-                style: {
-                  display: "flex",
-                  fontSize: "23px",
-                  fontWeight: 400,
-                  color: "#3b4c5e",
-                  lineHeight: 1.48,
-                },
-                children: breakable(bioSummary),
-              },
-            },
-          ],
-        },
-      },
-
-      // 底部特色胶囊栏
-      {
-        type: "div",
-        props: {
-          style: {
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-          },
-          children: [
-            buildDotBadge("AI & Agent", "#f59e0b"),
-            buildDotBadge("全栈与小工具", "#3b82f6"),
-            buildDotBadge("独立开发笔记", "#10b981"),
-          ],
-        },
-      },
-    ];
-  } else {
-    // 文章详情分享卡模式
-    const titleLen = [...rawTitle].length;
-    const postTitleSize = titleLen > 26 ? 41 : titleLen > 16 ? 50 : 58;
-    const categoryText = (input.kicker || "文章").trim();
-    const dateText = (input.detail || "").trim();
-    const postDesc = input.description ? clampText(input.description, 56) : "";
-
-    cardChildren = [
-      // 顶部：分类高亮胶囊 + 发布日期
-      {
-        type: "div",
-        props: {
-          style: {
-            display: "flex",
-            alignItems: "center",
-            gap: "14px",
-          },
-          children: [
-            {
-              type: "div",
-              props: {
-                style: {
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "6px 18px",
-                  borderRadius: "999px",
-                  background: "#1b589e",
-                  color: "#ffffff",
-                  fontSize: "20px",
-                  fontWeight: 700,
-                },
-                children: categoryText,
-              },
-            },
-            dateText
-              ? {
-                  type: "div",
-                  props: {
-                    style: {
-                      display: "flex",
-                      fontSize: "21px",
-                      fontWeight: 400,
-                      color: "#4b5e73",
-                    },
-                    children: dateText,
-                  },
-                }
-              : null,
-          ].filter(Boolean),
-        },
-      },
-
-      // 中部：文章大标题 + 精选摘要
-      {
-        type: "div",
-        props: {
-          style: {
-            display: "flex",
-            flexDirection: "column",
-            gap: "14px",
-            maxWidth: "596px",
-          },
-          children: [
-            {
-              type: "div",
-              props: {
-                style: {
-                  display: "flex",
-                  fontSize: `${postTitleSize}px`,
-                  fontWeight: 700,
-                  color: "#0e1724",
-                  lineHeight: 1.22,
-                  letterSpacing: "-0.02em",
-                },
-                children: breakable(clampText(rawTitle, 40)),
-              },
-            },
-            postDesc
-              ? {
-                  type: "div",
-                  props: {
-                    style: {
-                      display: "flex",
-                      fontSize: "22px",
-                      fontWeight: 400,
-                      color: "#3d4f63",
-                      lineHeight: 1.48,
-                    },
-                    children: breakable(postDesc),
-                  },
-                }
-              : null,
-          ].filter(Boolean),
-        },
-      },
-
-      // 底部：作者头像 + 品牌署名 + 域名
-      {
-        type: "div",
-        props: {
-          style: {
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            maxWidth: "596px",
-          },
-          children: [
-            {
-              type: "div",
-              props: {
-                style: {
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "14px",
-                },
-                children: [
-                  {
-                    type: "img",
-                    props: {
-                      src: avatarSrc,
-                      width: 52,
-                      height: 52,
-                      style: {
-                        width: "52px",
-                        height: "52px",
-                        borderRadius: "15px",
-                        border: "2.5px solid #ffffff",
-                        objectFit: "cover",
-                      },
-                    },
-                  },
-                  {
-                    type: "div",
-                    props: {
-                      style: {
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "10px",
-                      },
-                      children: [
-                        {
-                          type: "div",
-                          props: {
-                            style: {
-                              display: "flex",
-                              fontSize: "25px",
-                              fontWeight: 700,
-                              color: "#111b28",
-                            },
-                            children: brandTitle,
-                          },
-                        },
-                        {
-                          type: "div",
-                          props: {
-                            style: {
-                              display: "flex",
-                              fontSize: "20px",
-                              color: "#526980",
-                            },
-                            children: `· ${hostLabel}`,
-                          },
-                        },
-                      ],
-                    },
-                  },
-                ],
-              },
-            },
-          ],
-        },
-      },
-    ];
-  }
-
-  // 第 3 层：使用标准 Flex 容器与严格双层盒模型，确保卡片精确落在 x:56..788, y:52..578
-  const cardSvg = await satori(
+  const overlaySvg = await satori(
     {
       type: "div",
       props: {
@@ -670,30 +281,114 @@ export async function renderOg(input: RenderOgInput): Promise<Buffer> {
           width: "1200px",
           height: "630px",
           display: "flex",
-          paddingTop: "52px",
-          paddingLeft: "56px",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "58px 76px",
+          boxSizing: "border-box",
           background: "transparent",
           fontFamily: "Noto Sans SC",
-          boxSizing: "border-box",
+          color: "#141a21",
         },
         children: [
+          // 顶部：与网站首页左上角同款的清透液态玻璃品牌胶囊
+          {
+            type: "div",
+            props: {
+              style: { display: "flex", alignItems: "center" },
+              children: [
+                {
+                  type: "div",
+                  props: {
+                    style: {
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      padding: "10px 22px",
+                      borderRadius: "999px",
+                      background: "rgba(255, 255, 255, 0.36)",
+                      border: "1.5px solid rgba(255, 255, 255, 0.72)",
+                    },
+                    children: [
+                      cache.logoDarkDataUri
+                        ? {
+                            type: "img",
+                            props: {
+                              src: cache.logoDarkDataUri,
+                              width: 24,
+                              height: 18,
+                              style: { width: "24px", height: "18px", objectFit: "contain" },
+                            },
+                          }
+                        : null,
+                      {
+                        type: "div",
+                        props: {
+                          style: { display: "flex", fontSize: "22px", fontWeight: 700, color: "#141a21" },
+                          children: brandTitle,
+                        },
+                      },
+                    ].filter(Boolean),
+                  },
+                },
+              ],
+            },
+          },
+
+          // 中部：极简无框日期分类 + 大标题（不重复堆放摘要，保持像网站首页一样的开阔留白）
           {
             type: "div",
             props: {
               style: {
-                width: "732px",
-                height: "526px",
-                borderRadius: "38px",
-                padding: "42px 48px",
-                boxSizing: "border-box",
                 display: "flex",
                 flexDirection: "column",
-                justifyContent: "space-between",
-                backgroundImage:
-                  "linear-gradient(152deg, rgba(255, 255, 255, 0.94) 0%, rgba(245, 250, 255, 0.89) 54%, rgba(235, 246, 254, 0.91) 100%)",
-                border: "2.5px solid rgba(255, 255, 255, 0.96)",
+                gap: "16px",
+                maxWidth: "676px",
               },
-              children: cardChildren,
+              children: [
+                metaLine
+                  ? {
+                      type: "div",
+                      props: {
+                        style: {
+                          display: "flex",
+                          fontSize: "21px",
+                          fontWeight: 400,
+                          color: "#3d4d5e",
+                        },
+                        children: metaLine,
+                      },
+                    }
+                  : null,
+                {
+                  type: "div",
+                  props: {
+                    style: {
+                      display: "flex",
+                      fontSize: `${titleSize}px`,
+                      fontWeight: 700,
+                      color: "#121820",
+                      lineHeight: 1.22,
+                      letterSpacing: "-0.025em",
+                    },
+                    children: breakable(rawTitle),
+                  },
+                },
+              ].filter(Boolean),
+            },
+          },
+
+          // 底部：克制低调的站点域名
+          {
+            type: "div",
+            props: {
+              style: {
+                display: "flex",
+                alignItems: "center",
+                fontSize: "21px",
+                fontWeight: 700,
+                color: "#2c3d4f",
+              },
+              children: `${hostLabel}  →`,
             },
           },
         ],
@@ -702,22 +397,10 @@ export async function renderOg(input: RenderOgInput): Promise<Buffer> {
     { width: 1200, height: 630, fonts },
   );
 
-  const cardOverlayPng = new Resvg(cardSvg, { fitTo: { mode: "width", value: 1200 } }).render().asPng();
+  const textPng = new Resvg(overlaySvg, { fitTo: { mode: "width", value: 1200 } }).render().asPng();
 
-  // 四层高精度像素级合成：
-  // 1) 莫奈晴空天光与太阳暖晕底布
-  // 2) 右上远景薄云 + 完整无遮挡的莫奈印象派油彩日轮
-  // 3) 液态玻璃亮色名片主卡（x:56..788, y:52..578，四周圆角呼吸感饱满）
-  // 4) 前景厚涂莫奈流云（半托金日下缘并轻抚卡片右边框，彻底裁净原始截图边线）
-  const finalPng = await sharp(assets.skyBackdropPng)
-    .composite([
-      { input: assets.farCloudPng, left: 868, top: 38 },
-      { input: assets.sunPng, left: 836, top: 74 },
-      { input: cardOverlayPng, left: 0, top: 0 },
-      { input: assets.frontCloudPng, left: 730, top: 248 },
-    ])
+  return sharp(cache.postCanvasPng)
+    .composite([{ input: textPng, left: 0, top: 0 }])
     .png({ compressionLevel: 9 })
     .toBuffer();
-
-  return finalPng;
 }

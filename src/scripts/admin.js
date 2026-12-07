@@ -962,6 +962,49 @@ function bootNotionAdmin() {
     return state.siteConfig.home.picks;
   }
 
+  function renderSharePreviewHtml() {
+    const brand = (getByPath(state.siteConfig, "title") || "Yoonkee").trim();
+    const tagline = (getByPath(state.siteConfig, "tagline") || "").trim();
+    const defaultTitle = tagline ? `${brand} · ${tagline}` : brand;
+    const shareTitle = (getByPath(state.siteConfig, "share.title") || "").trim() || defaultTitle;
+    const shareDesc =
+      (getByPath(state.siteConfig, "share.description") || "").trim() ||
+      (getByPath(state.siteConfig, "description") || "").trim() ||
+      (getByPath(state.siteConfig, "footerBio") || "").trim() ||
+      (getByPath(state.siteConfig, "author.bio") || "").trim() ||
+      "暂无简介";
+    const mode = (getByPath(state.siteConfig, "share.mode") || "homepage").trim();
+    const customImg = (getByPath(state.siteConfig, "share.image") || "").trim();
+    const curLogo = (getByPath(state.siteConfig, "logo") || "").trim();
+    const logoUrl = curLogo ? resolveAssetUrl(curLogo) : "/favicon.svg";
+
+    let thumbUrl = "";
+    if (mode === "homepage") thumbUrl = "/og/home-preview.png";
+    else if (mode === "sky") thumbUrl = "/og/monet-sky.png";
+    else if (mode === "custom") thumbUrl = customImg ? resolveAssetUrl(customImg) : "/og/home-preview.png";
+
+    return `<div style="margin-top:8px;padding:14px 18px;border-radius:8px;background:#222222;border:1px solid #3c3c3c;max-width:560px;color:#d4d4d4;font-family:system-ui,-apple-system,sans-serif">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="width:18px;height:18px;border-radius:4px;background:linear-gradient(145deg,#9cc7e8 0%,#d2e7f7 55%,#f5f9fd 100%);border:1px solid rgba(255,255,255,0.8);display:inline-grid;place-items:center;overflow:hidden;flex:none;padding:2px">
+          <img src="${esc(logoUrl)}" alt="" style="width:100%;height:100%;object-fit:contain;display:block" />
+        </span>
+        <span style="font-size:13px;color:#a6a6a6">${esc(brand)}</span>
+        <span style="margin-left:auto;font-size:11px;color:#737373">深色论坛卡片实时预览</span>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap">
+        ${
+          thumbUrl
+            ? `<img src="${esc(thumbUrl)}" alt="" style="width:144px;height:76px;border-radius:4px;object-fit:cover;flex:none;background:#303841" />`
+            : ""
+        }
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:16px;font-weight:700;color:#3b9eff;line-height:1.35;margin-bottom:6px">${esc(shareTitle)}</div>
+          <div style="font-size:13px;color:#d4d4d4;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(shareDesc)}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function renderSettingsPage() {
     const groups = [
       {
@@ -1093,6 +1136,49 @@ function bootNotionAdmin() {
             <button type="button" class="n-mini-action" data-up-avatar>上传头像</button>
           </div>
         </div>
+      </div>
+
+      <div class="n-sec-heading"><span>社交分享与外部引用卡片（论坛 / 微信 / X 粘贴官网链接时的展示内容，与页面正文独立解耦）</span></div>
+      <div class="n-props" style="border-bottom:0;margin-bottom:12px;padding-bottom:6px">
+        <div class="n-prop-row">
+          <div class="n-prop-key">分享卡片标题</div>
+          <div class="n-prop-val">
+            <input type="text" data-sf="share.title" value="${esc(getByPath(state.siteConfig, "share.title") || "")}" placeholder="留空则默认展示「博客标题 · 首页大标语」" />
+          </div>
+        </div>
+        <div class="n-prop-row" style="align-items:flex-start">
+          <div class="n-prop-key" style="padding-top:7px">分享卡片简介</div>
+          <div class="n-prop-val">
+            <textarea rows="2" data-sf="share.description" style="resize:vertical;line-height:1.5" placeholder="留空则默认使用页脚站点简介（修改此处不会影响网站首页大标题下方的留白）">${esc(getByPath(state.siteConfig, "share.description") || "")}</textarea>
+          </div>
+        </div>
+        <div class="n-prop-row">
+          <div class="n-prop-key">左侧配图样式</div>
+          <div class="n-prop-val">
+            <select data-sf="share.mode">
+              ${[
+                ["homepage", "网站首页实景画面（默认推荐）"],
+                ["none", "仅保留 Favicon 图标与文字（无海报配图，极简清爽）"],
+                ["sky", "纯莫奈暖光晴空画幅（无字纯视觉）"],
+                ["custom", "使用下方自定义上传图片"],
+              ]
+                .map(
+                  ([val, txt]) =>
+                    `<option value="${val}"${(getByPath(state.siteConfig, "share.mode") || "homepage") === val ? " selected" : ""}>${txt}</option>`,
+                )
+                .join("")}
+            </select>
+          </div>
+        </div>
+        <div class="n-prop-row">
+          <div class="n-prop-key">自定义配图</div>
+          <div class="n-prop-val" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <input type="text" data-sf="share.image" value="${esc(getByPath(state.siteConfig, "share.image") || "")}" placeholder="/images/share.png 或 https://...（上传后自动切换至自定义配图模式）" style="flex:1;min-width:200px" />
+            <button type="button" class="n-mini-action" data-up-share-img>上传配图</button>
+            <button type="button" class="n-mini-action" data-clear-share-img>恢复首页图</button>
+          </div>
+        </div>
+        <div data-share-preview-box>${renderSharePreviewHtml()}</div>
       </div>
 
       <div class="n-sec-heading">
@@ -1919,6 +2005,26 @@ function bootNotionAdmin() {
       return;
     }
 
+    if (t.closest("[data-up-share-img]")) {
+      triggerUpload(false, "images", (up) => {
+        setByPath(state.siteConfig, "share.image", up.publicUrl);
+        setByPath(state.siteConfig, "share.mode", "custom");
+        state.siteDirty = true;
+        renderCanvas();
+        syncTopbar();
+      });
+      return;
+    }
+
+    if (t.closest("[data-clear-share-img]")) {
+      setByPath(state.siteConfig, "share.image", "");
+      setByPath(state.siteConfig, "share.mode", "homepage");
+      state.siteDirty = true;
+      renderCanvas();
+      syncTopbar();
+      return;
+    }
+
     if (t.closest("[data-media-up-img]")) { triggerUpload(false, "images", () => renderCanvas()); return; }
     if (t.closest("[data-media-up-vid]")) { triggerUpload(true, "media", () => renderCanvas()); return; }
 
@@ -2117,6 +2223,17 @@ function bootNotionAdmin() {
       if (t.classList.contains("n-db-lead-input")) {
         t.style.height = "auto";
         t.style.height = `${t.scrollHeight}px`;
+      }
+      if (
+        key.startsWith("share.") ||
+        key === "title" ||
+        key === "tagline" ||
+        key === "description" ||
+        key === "footerBio" ||
+        key === "logo"
+      ) {
+        const shareBox = canvas.querySelector("[data-share-preview-box]");
+        if (shareBox) shareBox.innerHTML = renderSharePreviewHtml();
       }
       state.siteDirty = true;
       syncTopbar();
