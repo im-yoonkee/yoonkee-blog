@@ -1,7 +1,11 @@
-// 常驻液态玻璃双模播放器桥接引擎（本地歌单 + Spotify Web Playback SDK PKCE 双擎 · 对接原生 Glisse MusicSheet）
+// 全站跨页持久化音乐播放器核心状态机（统一驱动 /tools/music 独立页面与左下角迷你续播胶囊，共享单一 <audio> 实例）
+// 严格遵循：点击音质按需取链 -> 强制通过 /api/music/proxy 流式代理转发 -> <audio> 播放。
 
-import { createBubbleLyricStage, fetchSyncedLyrics } from "./lyrics.js";
-import { createSpotifyController, getStoredClientId, setStoredClientId } from "./spotify-sdk.js";
+import {
+  getQualityBadge,
+  getSourceLabel,
+  normalizeQualities,
+} from "../music/config.js";
 
 const PREF_KEY = "yoonkee.bgm.prefs";
 
@@ -13,196 +17,119 @@ const COVER_GRADIENTS = [
   "linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)",
 ];
 
-function coverCssFor(track, idx = 0) {
-  if (track?.cover?.trim()) {
-    return `url("${track.cover.trim().replace(/"/g, "%22")}")`;
-  }
-  const seed = [...String(track?.title || idx)].reduce((s, c) => s + c.charCodeAt(0), 0);
+function coverCssFor(seedStr = "") {
+  const seed = [...String(seedStr || "music")].reduce((s, c) => s + c.charCodeAt(0), 0);
   return COVER_GRADIENTS[seed % COVER_GRADIENTS.length];
+}
+
+export function buildProxyStreamUrl(rawUrl) {
+  const clean = String(rawUrl || "").trim();
+  if (!clean) return "";
+  if (clean.startsWith("/api/music/proxy?") || clean.includes("/api/music/proxy?url=")) {
+    return clean;
+  }
+  return `/api/music/proxy?url=${encodeURIComponent(clean)}`;
+}
+
+function isOnMusicToolPage() {
+  if (typeof window === "undefined") return false;
+  const p = window.location.pathname.replace(/\/$/, "");
+  return p === "/tools/music";
 }
 
 export function mountBgmPlayer() {
   const root = document.querySelector("[data-bgm-root]");
   if (!root) return;
+
+  const syncRouteVisibility = () => {
+    const onDedicatedPage = isOnMusicToolPage();
+    root.dataset.onMusicPage = onDedicatedPage ? "1" : "0";
+  };
+
   if (root.dataset.bgmBooted === "1") {
-    root._syncFromSeed?.();
+    syncRouteVisibility();
     return;
   }
   root.dataset.bgmBooted = "1";
 
-  const readSeed = () => {
-    try {
-      const raw = JSON.parse(document.getElementById("bgm-tracks-seed")?.textContent || "{}");
-      if (Array.isArray(raw)) {
-        return { tracks: raw.filter((t) => Boolean(t?.src?.trim())), spotifyClientId: "" };
-      }
-      const tracks = Array.isArray(raw?.tracks) ? raw.tracks.filter((t) => Boolean(t?.src?.trim())) : [];
-      return { tracks, spotifyClientId: String(raw?.spotifyClientId || "").trim() };
-    } catch {
-      return { tracks: [], spotifyClientId: "" };
-    }
-  };
-
-  let seed = readSeed();
-  let tracks = seed.tracks;
-  let siteSpotifyCid = seed.spotifyClientId;
-
   const controller = new AbortController();
   const { signal } = controller;
 
-  // 使用独立于 <body> DOM 树的常驻 Audio 单例，避免跨页交换 <body> 时中断音频；首屏不抢占带宽预拉音频流
-  const audio = window.__yoonkeeBgmAudio || (window.__yoonkeeBgmAudio = new Audio());
+  /** @type {HTMLAudioElement} */
+  const domAudio = root.querySelector("[data-bgm-audio]");
+  const audio = domAudio || window.__yoonkeeBgmAudio || new Audio();
+  window.__yoonkeeBgmAudio = audio;
   audio.preload = "none";
-
-  function ensureLyricFont() {
-    if (document.getElementById("yk-lyric-font")) return;
-    const link = document.createElement("link");
-    link.id = "yk-lyric-font";
-    link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Ma+Shan+Zheng&display=swap";
-    document.head.appendChild(link);
-  }
 
   const pill = root.querySelector("[data-bgm-pill]");
   const pillMain = root.querySelector("[data-bgm-pill-main]");
   const pillToggle = root.querySelector("[data-bgm-pill-toggle]");
   const pillArt = root.querySelector("[data-bgm-pill-art]");
   const pillTitle = root.querySelector("[data-bgm-pill-title]");
-  const lyricStageEl = root.querySelector("[data-bgm-lyric-stage]");
+  const navLink = root.querySelector("[data-bgm-nav-link]");
+
+  function navigateToMusicRoom() {
+    if (isOnMusicToolPage()) return;
+    if (navLink instanceof HTMLAnchorElement) {
+      navLink.click();
+      return;
+    }
+    window.location.href = "/tools/music";
+  }
 
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch {}
+  try {
+    saved = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
+  } catch {}
 
   const state = {
-    engine: tracks.length > 0 ? "local" : "spotify",
-    idx: tracks.length ? Math.min(Math.max(0, Number(saved.idx) || 0), tracks.length - 1) : 0,
-    volume: typeof saved.volume === "number" ? Math.min(1, Math.max(0.05, saved.volume)) : 0.65,
-    muted: false,
-    mode: ["list", "one", "shuffle"].includes(saved.mode) ? saved.mode : "list",
-    lyricsEnabled: saved.lyrics !== false,
-    lyricKey: "",
-    lyricReqId: 0,
-    lyricTimer: 0,
+    keyword: "",
+    searchStatus: "idle", // "idle" | "loading" | "success" | "empty" | "error"
+    searchError: "",
+    results: [],
+    resolvingKey: "", // "${source}:${id}:${quality}"
+    playError: "",
+    loadingAudio: false,
     playing: false,
-    open: false,
+    volume: typeof saved.volume === "number" ? Math.min(1, Math.max(0.05, saved.volume)) : 0.75,
+    muted: false,
+    loopMode: saved.loopMode === "one" ? "one" : "list", // "list" | "one"
+    curSec: 0,
+    durSec: 0,
     hovering: false,
     scrubbing: false,
     pausedByVideo: false,
     collapseTimer: 0,
     fadeRaf: 0,
-    curSec: 0,
-    durSec: 0,
+    searchAbort: null,
+    urlReqSeq: 0,
+    currentTrack: null, // { id, name, singer, albumName, interval, source, sourceLabel, quality, qualityBadge, streamUrl, rawUrl, coverCss }
     header: {
       title: "未选择曲目",
       artist: "—",
       coverCss: COVER_GRADIENTS[0],
     },
-    spTracks: [],
-    spCurrentTrack: null,
-    spPosMs: 0,
-    spDurMs: 0,
-    spSyncedAt: 0,
-    spTickTimer: 0,
-    spStatus: "",
-    spStatusErr: false,
   };
+
+  audio.volume = state.volume;
 
   function emitChange() {
     window.dispatchEvent(new CustomEvent("bgmchange"));
-  }
-
-  function hasUrlAuthParams() {
-    const p = new URLSearchParams(location.search);
-    return p.has("code") || p.has("sp_start_login") || p.has("error");
-  }
-
-  function refreshVisibility() {
-    const anyAvailable =
-      tracks.length > 0 ||
-      Boolean(siteSpotifyCid) ||
-      Boolean(getStoredClientId()) ||
-      sp.hasSession() ||
-      hasUrlAuthParams();
-    root.hidden = !anyAvailable;
   }
 
   function savePrefs() {
     try {
       localStorage.setItem(
         PREF_KEY,
-        JSON.stringify({ idx: state.idx, volume: state.volume, mode: state.mode, lyrics: state.lyricsEnabled }),
+        JSON.stringify({
+          volume: state.volume,
+          loopMode: state.loopMode,
+        }),
       );
     } catch {}
   }
 
-  // ──── 袅袅炊烟歌词舞台与同步时钟 ────
-  const lyricStage = lyricStageEl ? createBubbleLyricStage(lyricStageEl) : null;
-  lyricStage?.setEnabled(state.lyricsEnabled);
-
-  function currentPlaybackPosMs() {
-    if (state.engine === "spotify") {
-      if (!state.spCurrentTrack) return 0;
-      const extra = state.playing ? performance.now() - state.spSyncedAt : 0;
-      return Math.min(state.spDurMs || Infinity, Math.max(0, state.spPosMs + extra));
-    }
-    return Math.max(0, (audio.currentTime || 0) * 1000);
-  }
-
-  function syncLyricClock() {
-    window.clearInterval(state.lyricTimer);
-    if (state.playing && state.lyricsEnabled) {
-      lyricStage?.tick(currentPlaybackPosMs());
-      state.lyricTimer = window.setInterval(() => {
-        if (!state.playing || !state.lyricsEnabled) return;
-        lyricStage?.tick(currentPlaybackPosMs());
-      }, 60);
-    }
-  }
-
-  async function ensureLyricsLoaded(forceReload = false) {
-    if (!lyricStage || !state.lyricsEnabled || !state.playing) return;
-    ensureLyricFont();
-
-    let title = "";
-    let artist = "";
-    let durationSec = 0;
-
-    if (state.engine === "spotify") {
-      if (!state.spCurrentTrack) {
-        state.lyricKey = "";
-        lyricStage.clearAll(false);
-        return;
-      }
-      title = state.spCurrentTrack.title || "";
-      artist = state.spCurrentTrack.artist || "";
-      durationSec = (state.spDurMs || state.spCurrentTrack.durationMs || 0) / 1000;
-    } else {
-      const t = tracks[state.idx];
-      if (!t) {
-        state.lyricKey = "";
-        lyricStage.clearAll(false);
-        return;
-      }
-      title = t.title || "";
-      artist = t.artist || "";
-      durationSec = Number.isFinite(audio.duration) ? audio.duration : 0;
-    }
-
-    const key = `${state.engine}:${title}|${artist}`;
-    if (!forceReload && key === state.lyricKey && lyricStage.hasLyrics()) return;
-    state.lyricKey = key;
-    const reqId = ++state.lyricReqId;
-
-    const lines = await fetchSyncedLyrics({ title, artist, durationSec });
-    if (reqId !== state.lyricReqId) return;
-    lyricStage.setLyrics(lines);
-    if (state.playing) {
-      lyricStage.tick(currentPlaybackPosMs());
-      syncLyricClock();
-    }
-  }
-
-  // ──── 4 秒自动轻收圆珠控制 ────
+  // ──── 左下角胶囊三态展开/轻收控制 ────
   function setPillExpanded() {
     window.clearTimeout(state.collapseTimer);
     root.dataset.state = "expanded";
@@ -210,16 +137,49 @@ export function mountBgmPlayer() {
 
   function scheduleCompact(delayMs = 4000) {
     window.clearTimeout(state.collapseTimer);
-    if (!state.playing && !root.dataset.hasStarted) {
+    if (!state.playing && !state.currentTrack) {
       root.dataset.state = "idle";
       return;
     }
-    if (state.open || state.hovering) return;
+    if (state.hovering) return;
     state.collapseTimer = window.setTimeout(() => {
-      if (!state.open && !state.hovering) {
+      if (!state.hovering) {
         root.dataset.state = state.playing ? "compact" : "idle";
       }
     }, delayMs);
+  }
+
+  function syncPillHeader() {
+    const tr = state.currentTrack;
+    if (!tr) {
+      if (pillArt) pillArt.style.backgroundImage = COVER_GRADIENTS[0];
+      if (pillTitle) pillTitle.textContent = "搜索音乐";
+      state.header = {
+        title: "未选择曲目",
+        artist: "搜索并选择音质播放",
+        coverCss: COVER_GRADIENTS[0],
+      };
+      return;
+    }
+    const label = `${tr.name} · ${tr.qualityBadge}`;
+    if (pillArt) {
+      const rawPic = typeof tr.pic === "string" ? tr.pic.trim() : "";
+      const safePic =
+        rawPic && window.location.protocol === "https:" && rawPic.startsWith("http://")
+          ? `/api/music/proxy?url=${encodeURIComponent(rawPic)}`
+          : rawPic;
+      pillArt.style.backgroundImage = safePic
+        ? `url(${JSON.stringify(safePic)}), ${tr.coverCss}`
+        : tr.coverCss;
+      pillArt.style.backgroundSize = "cover";
+      pillArt.style.backgroundPosition = "center";
+    }
+    if (pillTitle) pillTitle.textContent = label;
+    state.header = {
+      title: tr.name,
+      artist: `${tr.singer} · ${tr.qualityBadge}`,
+      coverCss: tr.coverCss,
+    };
   }
 
   function updateProgressUi(curSec, durSec) {
@@ -228,97 +188,27 @@ export function mountBgmPlayer() {
     state.durSec = Number.isFinite(durSec) && durSec >= 0 ? durSec : 0;
     const p = state.durSec > 0 ? Math.min(1, Math.max(0, state.curSec / state.durSec)) : 0;
     root.style.setProperty("--bgm-p", p.toFixed(4));
-    if (state.open) emitChange();
-  }
-
-  function setHeaderMeta(track, fallbackIdx = 0, fallbackArtist = "纯音乐") {
-    const bg = coverCssFor(track, fallbackIdx);
-    if (pillArt) pillArt.style.backgroundImage = bg;
-    if (pillTitle) pillTitle.textContent = track?.title || "播放音乐";
-    state.header = {
-      title: track?.title || "未选择曲目",
-      artist: track?.artist || fallbackArtist,
-      coverCss: bg,
-    };
-  }
-
-  function setSpNotice(msg, isErr = false) {
-    state.spStatus = msg || "";
-    state.spStatusErr = Boolean(isErr);
-    emitChange();
-  }
-
-  function syncSpotifyTick() {
-    window.clearInterval(state.spTickTimer);
-    if (state.engine === "spotify" && state.playing) {
-      state.spTickTimer = window.setInterval(() => {
-        if (state.engine !== "spotify" || !state.playing || state.scrubbing) return;
-        const elapsed = performance.now() - state.spSyncedAt;
-        const curMs = Math.min(state.spDurMs || 0, state.spPosMs + elapsed);
-        updateProgressUi(curMs / 1000, (state.spDurMs || 0) / 1000);
-      }, 250);
+    // 仅当用户正停留在 /tools/music 独立页面时才派发进度事件更新大滑轨；浏览其它页面时零全局事件开销
+    if (isOnMusicToolPage()) {
+      emitChange();
     }
   }
 
-  const sp = createSpotifyController({
-    getClientId: () => siteSpotifyCid,
-    initialVolume: state.muted ? 0 : state.volume,
-    onStatus: (msg) => {
-      if (msg === "Spotify 已就绪") setSpNotice("", false);
-      else setSpNotice(msg, false);
-    },
-    onReady: async () => {
-      setSpNotice("", false);
-      if (!state.spTracks.length) {
-        try {
-          const recent = await sp.fetchRecentTracks();
-          if (recent.length && !state.spTracks.length) {
-            state.spTracks = recent;
-            if (state.engine === "spotify" && !state.spCurrentTrack) {
-              setHeaderMeta(recent[0], 0, recent[0].artist || "Spotify");
-            }
-            emitChange();
-          }
-        } catch {}
-      }
-    },
-    onState: ({ paused, positionMs, durationMs, track }) => {
-      state.spCurrentTrack = track;
-      state.spPosMs = positionMs;
-      state.spDurMs = durationMs;
-      state.spSyncedAt = performance.now();
+  function syncMediaSession() {
+    if (!("mediaSession" in navigator) || !state.currentTrack) return;
+    const tr = state.currentTrack;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${tr.name} (${tr.qualityBadge})`,
+        artist: tr.singer || "",
+        album: tr.albumName || "",
+      });
+      navigator.mediaSession.setActionHandler("play", () => resumeAudio());
+      navigator.mediaSession.setActionHandler("pause", () => pauseAudio(false));
+    } catch {}
+  }
 
-      if (state.engine !== "spotify" && !paused) {
-        audio.pause();
-        setEngine("spotify", false);
-      }
-
-      if (state.engine === "spotify") {
-        root.dataset.hasStarted = "1";
-        const wasPlaying = state.playing;
-        state.playing = !paused;
-        root.classList.toggle("is-playing", state.playing);
-        if (track) setHeaderMeta(track, 0, track.artist || "Spotify");
-        updateProgressUi(positionMs / 1000, durationMs / 1000);
-        syncSpotifyTick();
-        ensureLyricsLoaded(false);
-        syncLyricClock();
-        if (state.playing && !wasPlaying) {
-          setPillExpanded();
-          scheduleCompact(4000);
-        } else if (!state.playing && wasPlaying) {
-          scheduleCompact(2200);
-        }
-        emitChange();
-      }
-    },
-    onError: (msg) => {
-      setSpNotice(msg, true);
-    },
-  });
-
-  // ──── 本地音频控制 ────
-  function fadeAudioTo(targetVol, durationMs = 280, onDone) {
+  function fadeAudioTo(targetVol, durationMs = 220, onDone) {
     cancelAnimationFrame(state.fadeRaf);
     const startVol = audio.volume;
     const diff = targetVol - startVol;
@@ -338,340 +228,481 @@ export function mountBgmPlayer() {
     state.fadeRaf = requestAnimationFrame(step);
   }
 
-  function syncMediaSession() {
-    if (!("mediaSession" in navigator) || state.engine !== "local") return;
-    const t = tracks[state.idx];
-    if (!t) return;
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title || "背景音乐",
-        artist: t.artist || "",
-        artwork: t.cover ? [{ src: t.cover, sizes: "512x512" }] : [],
-      });
-      navigator.mediaSession.setActionHandler("play", () => playCurrent());
-      navigator.mediaSession.setActionHandler("pause", () => pauseCurrent());
-      navigator.mediaSession.setActionHandler("previoustrack", () => switchTrack(-1));
-      navigator.mediaSession.setActionHandler("nexttrack", () => switchTrack(1));
-    } catch {}
-  }
-
-  function applyLocalTrackMeta(loadSrc = false) {
-    const t = tracks[state.idx];
-    if (!t) return;
-    if (state.engine === "local") {
-      setHeaderMeta(t, state.idx, "本地歌单");
-    }
-    if (loadSrc) {
-      const targetUrl = new URL(t.src, location.origin).href;
-      if (audio.src !== targetUrl) {
-        audio.src = t.src;
-        if (state.engine === "local") updateProgressUi(0, 0);
-      }
-    }
-    syncMediaSession();
-    emitChange();
-  }
-
-  function setEngine(nextEngine, pauseOther = true) {
-    if (nextEngine === "local" && !tracks.length) return;
-    state.engine = nextEngine;
-    root.dataset.engine = nextEngine;
-
-    if (nextEngine === "spotify") {
-      if (pauseOther && !audio.paused) {
-        fadeAudioTo(0, 180, () => audio.pause());
-      }
-      if (state.spCurrentTrack) {
-        setHeaderMeta(state.spCurrentTrack, 0, state.spCurrentTrack.artist || "Spotify");
-        updateProgressUi(state.spPosMs / 1000, state.spDurMs / 1000);
-      } else {
-        state.playing = false;
-        root.classList.remove("is-playing");
-        setHeaderMeta(
-          { title: "Spotify", artist: sp.hasSession() ? "选择曲目或搜索播放" : "未连接账号", cover: "" },
-          1,
-          "Spotify",
-        );
-        updateProgressUi(0, 0);
-      }
-      if (sp.hasSession() && !sp.isReady()) {
-        sp.connectPlayer().catch(() => {});
-      }
-      syncSpotifyTick();
-      ensureLyricsLoaded(true);
-      syncLyricClock();
-    } else {
-      if (pauseOther) {
-        try { sp.pause(); } catch {}
-      }
-      window.clearInterval(state.spTickTimer);
-      state.playing = !audio.paused;
-      root.classList.toggle("is-playing", state.playing);
-      applyLocalTrackMeta(state.playing);
-      updateProgressUi(audio.currentTime || 0, audio.duration || 0);
-      if (state.playing) ensureLyricsLoaded(true);
-      syncLyricClock();
-    }
-    emitChange();
-  }
-
-  function setSheetOpen(nextOpen) {
-    if (state.open === nextOpen) return;
-    state.open = nextOpen;
-    root.classList.toggle("is-open", nextOpen);
-    pillMain?.setAttribute("aria-expanded", nextOpen ? "true" : "false");
-    if (nextOpen) {
-      setPillExpanded();
-    } else {
-      scheduleCompact(state.playing ? 3200 : 800);
-    }
-    emitChange();
-  }
-
-  async function playCurrent() {
+  async function resumeAudio() {
     state.pausedByVideo = false;
-    if (state.engine === "spotify") {
-      if (!sp.hasSession()) {
-        setSheetOpen(true);
-        return;
-      }
-      await sp.activate();
-      if (state.spCurrentTrack) {
-        await sp.resume();
-      } else if (state.spTracks.length) {
-        await sp.playUris(state.spTracks.map((t) => t.uri), 0);
-      } else {
-        setSheetOpen(true);
-      }
+    if (!state.currentTrack || !audio.src) {
+      navigateToMusicRoom();
       return;
     }
-
-    if (!tracks.length) {
-      setEngine("spotify");
-      setSheetOpen(true);
-      return;
-    }
-
-    applyLocalTrackMeta(true);
-    root.dataset.hasStarted = "1";
+    state.playError = "";
     audio.muted = state.muted;
-    audio.volume = 0.01;
     try {
       await audio.play();
       state.playing = true;
+      state.loadingAudio = false;
+      root.dataset.hasStarted = "1";
       root.classList.add("is-playing");
+      fadeAudioTo(state.muted ? 0 : state.volume, 200);
       setPillExpanded();
-      fadeAudioTo(state.muted ? 0 : state.volume, 300);
-      ensureLyricsLoaded(false);
-      syncLyricClock();
       scheduleCompact(4000);
       emitChange();
-    } catch {
+    } catch (err) {
       state.playing = false;
+      state.loadingAudio = false;
       root.classList.remove("is-playing");
+      state.playError = `播放启动失败：${err?.message || "音频流不可用"}`;
       emitChange();
     }
   }
 
-  function pauseCurrent(byVideo = false) {
+  function pauseAudio(byVideo = false) {
     state.pausedByVideo = byVideo;
-    if (state.engine === "spotify") {
-      state.playing = false;
-      root.classList.remove("is-playing");
-      syncSpotifyTick();
-      syncLyricClock();
-      sp.pause();
-      if (!state.open && !state.hovering) scheduleCompact(byVideo ? 800 : 2200);
-      emitChange();
-      return;
-    }
-
     state.playing = false;
     root.classList.remove("is-playing");
-    syncLyricClock();
     emitChange();
-    fadeAudioTo(0, 240, () => {
+    fadeAudioTo(0, 180, () => {
       audio.pause();
-      if (!state.open && !state.hovering) {
+      if (!state.hovering) {
         scheduleCompact(byVideo ? 800 : 2200);
       }
     });
   }
 
   function togglePlay() {
-    if (state.playing) pauseCurrent(false);
-    else playCurrent();
+    if (state.playing) pauseAudio(false);
+    else resumeAudio();
   }
 
-  function switchTrack(delta, explicitIdx = null) {
-    if (state.engine === "spotify") {
-      if (delta < 0) sp.previousTrack();
-      else sp.nextTrack();
+  // ──── 1. 后端并发聚合搜索调用：GET /api/music/search?keyword= ────
+  async function searchTracks(customKeyword) {
+    const nextKeyword = String(customKeyword ?? state.keyword ?? "").trim();
+    state.keyword = nextKeyword;
+
+    if (state.searchAbort) {
+      state.searchAbort.abort();
+      state.searchAbort = null;
+    }
+
+    if (!nextKeyword) {
+      state.searchStatus = "idle";
+      state.searchError = "";
+      state.results = [];
+      emitChange();
       return;
     }
-    if (!tracks.length) return;
-    let next = explicitIdx;
-    if (next === null) {
-      if (state.mode === "shuffle" && tracks.length > 1) {
-        do { next = Math.floor(Math.random() * tracks.length); } while (next === state.idx);
-      } else {
-        next = (state.idx + delta + tracks.length) % tracks.length;
-      }
-    }
-    state.idx = next;
-    savePrefs();
-    if (state.playing) {
-      fadeAudioTo(0, 160, () => {
-        applyLocalTrackMeta(true);
-        playCurrent();
+
+    const ctl = new AbortController();
+    state.searchAbort = ctl;
+    state.searchStatus = "loading";
+    state.searchError = "";
+    emitChange();
+
+    try {
+      const qs = new URLSearchParams({ keyword: nextKeyword });
+      const res = await fetch(`/api/music/search?${qs.toString()}`, {
+        method: "GET",
+        signal: ctl.signal,
+        headers: { Accept: "application/json" },
       });
-    } else {
-      applyLocalTrackMeta(true);
-      playCurrent();
+      const data = await res.json().catch(() => null);
+      if (ctl.signal.aborted) return;
+
+      if (!res.ok || (data && data.error && !Array.isArray(data.list))) {
+        state.searchStatus = "error";
+        state.searchError = data?.error || `搜索请求失败 (${res.status})`;
+        state.results = [];
+        emitChange();
+        return;
+      }
+
+      if (data?.error && (!data.list || data.list.length === 0)) {
+        state.searchStatus = "error";
+        state.searchError = String(data.error);
+        state.results = [];
+        emitChange();
+        return;
+      }
+
+      const list = Array.isArray(data?.list) ? data.list : [];
+      state.results = list;
+      state.searchStatus = list.length > 0 ? "success" : "empty";
+      state.searchError = "";
+      emitChange();
+    } catch (err) {
+      if (ctl.signal.aborted) return;
+      state.searchStatus = "error";
+      state.searchError = err?.message || "网络异常，无法连接音源搜索服务";
+      state.results = [];
+      emitChange();
     }
   }
 
-  // ──── 左下角胶囊三态交互 ────
-  pillMain?.addEventListener("click", () => {
-    if (!state.playing && !root.dataset.hasStarted) {
-      if (tracks.length > 0 && state.engine === "local") {
-        playCurrent();
-      } else {
-        setSheetOpen(true);
-      }
+  // ──── 2. 按需解析音质直链（原样透传完整 info 六字段）并通过 /api/music/proxy 流式转发播放 ────
+  async function playTrackQuality(item, quality) {
+    if (!item || !quality) return;
+    const source = String(item.source ?? "");
+    const id = String(item.id ?? "");
+    const name = String(item.name ?? "");
+    const singer = String(item.singer ?? "");
+    const albumName = String(item.albumName ?? "");
+    const interval = String(item.interval ?? "");
+    const q = String(quality).trim();
+    const actionKey = `${source}:${id}:${q}`;
+
+    // 若点击的就是当前已加载的同一首歌 + 同一音质，直接切换播放/暂停
+    if (
+      state.currentTrack &&
+      state.currentTrack.source === source &&
+      state.currentTrack.id === id &&
+      state.currentTrack.quality === q &&
+      audio.src &&
+      !state.playError
+    ) {
+      togglePlay();
       return;
     }
-    if (root.dataset.state === "compact" && !state.open) {
+
+    const seq = ++state.urlReqSeq;
+    state.resolvingKey = actionKey;
+    state.playError = "";
+    emitChange();
+
+    try {
+      // 原样透传 { id, name, singer, albumName, interval, source } + quality，严禁截断
+      const qs = new URLSearchParams({
+        source,
+        id,
+        quality: q,
+        name,
+        singer,
+        albumName,
+        interval,
+      });
+      const res = await fetch(`/api/music/url?${qs.toString()}`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      const data = await res.json().catch(() => null);
+      if (seq !== state.urlReqSeq) return;
+
+      if (!res.ok || !data || data.error || !data.url) {
+        state.resolvingKey = "";
+        state.playError = data?.error || `无法获取「${name}」(${getQualityBadge(q)}) 的音源地址`;
+        emitChange();
+        return;
+      }
+
+      // 强制经由 /api/music/proxy 流代理转发，规避 HTTP mixed content 与防盗链
+      const actualQuality = typeof data.quality === "string" && data.quality.trim() ? data.quality.trim() : q;
+      const streamUrl = buildProxyStreamUrl(data.url);
+      const qualityBadge = getQualityBadge(actualQuality);
+      const nextTrack = {
+        id,
+        name: name || "未知歌名",
+        singer: singer || "未知歌手",
+        albumName,
+        interval,
+        source,
+        sourceLabel: getSourceLabel(source),
+        pic: typeof item.pic === "string" ? item.pic : "",
+        qualitys: item.qualitys ?? [actualQuality],
+        quality: actualQuality,
+        qualityBadge,
+        rawUrl: String(data.url),
+        streamUrl,
+        coverCss: coverCssFor(`${name}-${singer}`),
+      };
+
+      cancelAnimationFrame(state.fadeRaf);
+      audio.pause();
+      state.currentTrack = nextTrack;
+      state.resolvingKey = "";
+      state.loadingAudio = true;
+      state.curSec = 0;
+      state.durSec = 0;
+      root.style.setProperty("--bgm-p", "0");
+      syncPillHeader();
+      syncMediaSession();
+
+      audio.src = streamUrl;
+      audio.muted = state.muted;
+      audio.volume = state.muted ? 0 : state.volume;
+      emitChange();
+
+      await audio.play();
+      if (seq !== state.urlReqSeq) return;
+
+      state.playing = true;
+      state.loadingAudio = false;
+      root.dataset.hasStarted = "1";
+      root.classList.add("is-playing");
       setPillExpanded();
       scheduleCompact(4000);
-      return;
+      emitChange();
+    } catch (err) {
+      if (seq !== state.urlReqSeq) return;
+      state.resolvingKey = "";
+      state.loadingAudio = false;
+      state.playing = false;
+      root.classList.remove("is-playing");
+      state.playError = `播放「${item.name}」失败：${err?.message || "音频流加载异常"}`;
+      emitChange();
     }
-    setSheetOpen(!state.open);
-  }, { signal });
+  }
 
-  pillToggle?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    togglePlay();
-  }, { signal });
+  function pickDefaultQualityFor(item, preferredQuality = "") {
+    const list = normalizeQualities(item?.qualitys);
+    if (!list.length) return "";
+    if (preferredQuality && list.some((q) => q.type === preferredQuality)) {
+      return preferredQuality;
+    }
+    // 默认优先选择高品/无损等较佳音质，否则取第一项
+    const flac = list.find((q) => q.type === "flac");
+    if (flac) return flac.type;
+    const hq = list.find((q) => q.type === "320k");
+    if (hq) return hq.type;
+    return list[0].type;
+  }
 
-  pill?.addEventListener("pointerenter", (e) => {
-    if (e.pointerType !== "mouse") return;
-    state.hovering = true;
-    if (state.playing || root.dataset.hasStarted) setPillExpanded();
-  }, { signal });
+  function stepAdjacentTrack(delta) {
+    const list = state.results;
+    if (!Array.isArray(list) || list.length === 0) return;
+    const cur = state.currentTrack;
+    const curIdx = cur
+      ? list.findIndex((it) => it.source === cur.source && it.id === cur.id)
+      : -1;
+    const nextIdx = curIdx < 0 ? 0 : (curIdx + delta + list.length) % list.length;
+    const target = list[nextIdx];
+    if (!target) return;
+    const q = pickDefaultQualityFor(target, cur?.quality || "");
+    if (q) playTrackQuality(target, q);
+  }
+  // ──── 左下角胶囊交互事件（收起圆珠态点击展开胶囊；展开态/初始态点击直接前往 /tools/music 页面） ────
+  pillMain?.addEventListener(
+    "click",
+    () => {
+      if (root.dataset.state === "compact") {
+        setPillExpanded();
+        scheduleCompact(4000);
+        return;
+      }
+      navigateToMusicRoom();
+    },
+    { signal },
+  );
 
-  pill?.addEventListener("pointerleave", (e) => {
-    if (e.pointerType !== "mouse") return;
-    state.hovering = false;
-    scheduleCompact(2400);
-  }, { signal });
+  pillToggle?.addEventListener(
+    "click",
+    (e) => {
+      e.stopPropagation();
+      togglePlay();
+    },
+    { signal },
+  );
 
-  // ──── 原生音频进度与结束事件 ────
-  audio.addEventListener("loadedmetadata", () => {
-    if (state.engine === "local") {
+  pill?.addEventListener(
+    "pointerenter",
+    (e) => {
+      if (e.pointerType !== "mouse") return;
+      state.hovering = true;
+      if (state.playing || state.currentTrack) setPillExpanded();
+    },
+    { signal },
+  );
+
+  pill?.addEventListener(
+    "pointerleave",
+    (e) => {
+      if (e.pointerType !== "mouse") return;
+      state.hovering = false;
+      scheduleCompact(2400);
+    },
+    { signal },
+  );
+
+  // ──── 原生 <audio> 生命周期事件 ────
+  audio.addEventListener(
+    "loadedmetadata",
+    () => {
       state.durSec = Number.isFinite(audio.duration) ? audio.duration : 0;
-      if (!lyricStage?.hasLyrics()) ensureLyricsLoaded(true);
-      if (state.open) emitChange();
-    }
-  }, { signal });
+      state.loadingAudio = false;
+      // 若搜索接口未返回曲目时长（如 "00:00"），在音频真实元数据就绪后自动回填时长
+      if (state.durSec > 0 && state.currentTrack) {
+        const total = Math.floor(state.durSec);
+        const realInterval = `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+        if (!state.currentTrack.interval || state.currentTrack.interval === "00:00") {
+          state.currentTrack.interval = realInterval;
+        }
+        for (const it of state.results) {
+          if (it.source === state.currentTrack.source && it.id === state.currentTrack.id) {
+            if (!it.interval || it.interval === "00:00") it.interval = realInterval;
+          }
+        }
+      }
+      emitChange();
+    },
+    { signal },
+  );
 
-  audio.addEventListener("timeupdate", () => {
-    if (state.engine !== "local" || state.scrubbing) return;
-    updateProgressUi(audio.currentTime || 0, audio.duration || 0);
-  }, { signal });
+  audio.addEventListener(
+    "playing",
+    () => {
+      state.loadingAudio = false;
+      state.playing = true;
+      root.classList.add("is-playing");
+      emitChange();
+    },
+    { signal },
+  );
 
-  audio.addEventListener("ended", () => {
-    if (state.engine !== "local") return;
-    if (state.mode === "one" || tracks.length === 1) {
-      audio.currentTime = 0;
-      playCurrent();
-    } else {
-      switchTrack(1);
-    }
-  }, { signal });
+  audio.addEventListener(
+    "waiting",
+    () => {
+      if (state.currentTrack) {
+        state.loadingAudio = true;
+        emitChange();
+      }
+    },
+    { signal },
+  );
 
-  // ──── 全站视频播放自动礼貌避让 ────
+  audio.addEventListener(
+    "timeupdate",
+    () => {
+      if (state.scrubbing) return;
+      updateProgressUi(audio.currentTime || 0, audio.duration || 0);
+    },
+    { signal },
+  );
+
+  audio.addEventListener(
+    "ended",
+    () => {
+      if (state.loopMode === "one" && state.currentTrack && audio.src) {
+        audio.currentTime = 0;
+        resumeAudio();
+        return;
+      }
+      if (state.loopMode === "list" && state.results.length > 1 && state.currentTrack) {
+        const curIdx = state.results.findIndex(
+          (it) => it.source === state.currentTrack.source && it.id === state.currentTrack.id,
+        );
+        if (curIdx >= 0 && curIdx + 1 < state.results.length) {
+          stepAdjacentTrack(1);
+          return;
+        }
+      }
+      state.playing = false;
+      state.loadingAudio = false;
+      root.classList.remove("is-playing");
+      updateProgressUi(0, audio.duration || 0);
+      scheduleCompact(1800);
+      emitChange();
+    },
+    { signal },
+  );
+
+  audio.addEventListener(
+    "error",
+    () => {
+      if (!state.currentTrack) return;
+      state.playing = false;
+      state.loadingAudio = false;
+      root.classList.remove("is-playing");
+      state.playError = `音频流加载失败（${state.currentTrack.name} · ${state.currentTrack.qualityBadge}）`;
+      emitChange();
+    },
+    { signal },
+  );
+
+  // ──── 视频播放礼貌避让 ────
   const hasActiveAudibleVideo = () =>
     [...document.querySelectorAll("video")].some((v) => !v.paused && !v.ended && !v.muted);
 
-  document.addEventListener("play", (e) => {
-    if (e.target instanceof HTMLVideoElement && !e.target.muted && state.playing) {
-      pauseCurrent(true);
-    }
-  }, { capture: true, signal });
+  document.addEventListener(
+    "play",
+    (e) => {
+      if (e.target instanceof HTMLVideoElement && !e.target.muted && state.playing) {
+        pauseAudio(true);
+      }
+    },
+    { capture: true, signal },
+  );
 
   const tryResumeAfterVideo = () => {
     if (state.pausedByVideo && !hasActiveAudibleVideo()) {
-      playCurrent();
+      resumeAudio();
     }
   };
-  document.addEventListener("pause", (e) => {
-    if (e.target instanceof HTMLVideoElement) window.setTimeout(tryResumeAfterVideo, 150);
-  }, { capture: true, signal });
-  document.addEventListener("ended", (e) => {
-    if (e.target instanceof HTMLVideoElement) window.setTimeout(tryResumeAfterVideo, 150);
-  }, { capture: true, signal });
-  document.addEventListener("astro:after-swap", tryResumeAfterVideo, { signal });
+  document.addEventListener(
+    "pause",
+    (e) => {
+      if (e.target instanceof HTMLVideoElement) window.setTimeout(tryResumeAfterVideo, 150);
+    },
+    { capture: true, signal },
+  );
+  document.addEventListener(
+    "ended",
+    (e) => {
+      if (e.target instanceof HTMLVideoElement) window.setTimeout(tryResumeAfterVideo, 150);
+    },
+    { capture: true, signal },
+  );
+  document.addEventListener(
+    "astro:page-load",
+    () => {
+      syncRouteVisibility();
+      tryResumeAfterVideo();
+    },
+    { signal },
+  );
 
-  // ──── 暴露给 Glisse MusicSheet 的控制与快照桥接接口 ────
+  // ──── 暴露全局桥接接口 window.__bgm ────
   window.__bgm = {
+    getAudioElement: () => audio,
     getSnapshot() {
       return {
-        open: state.open,
-        engine: state.engine,
+        keyword: state.keyword,
+        searchStatus: state.searchStatus,
+        searchError: state.searchError,
+        results: state.results,
+        resolvingKey: state.resolvingKey,
+        playError: state.playError,
+        loadingAudio: state.loadingAudio,
         playing: state.playing,
         muted: state.muted,
         volume: state.volume,
-        mode: state.mode,
-        lyricsEnabled: state.lyricsEnabled,
+        loopMode: state.loopMode,
         curSec: state.curSec,
         durSec: state.durSec,
-        hasLocalTracks: tracks.length > 0,
-        hasSiteCid: Boolean(siteSpotifyCid),
-        storedCid: getStoredClientId(),
-        spAuthed: sp.hasSession(),
-        spStatus: state.spStatus,
-        spStatusErr: state.spStatusErr,
+        currentTrack: state.currentTrack ? { ...state.currentTrack } : null,
         header: { ...state.header },
-        localTracks: tracks.map((t, i) => ({
-          title: t.title || `曲目 ${i + 1}`,
-          artist: t.artist || "",
-          cover: t.cover || "",
-          coverCss: coverCssFor(t, i),
-        })),
-        localIdx: state.idx,
-        spTracks: state.spTracks.map((t, i) => ({
-          title: t.title || `Track ${i + 1}`,
-          artist: t.artist || "",
-          cover: t.cover || "",
-          coverCss: coverCssFor(t, i),
-          uri: t.uri || "",
-        })),
-        spCurrentUri: state.spCurrentTrack?.uri || "",
       };
     },
-    setOpen: setSheetOpen,
+    setKeyword(nextKeyword) {
+      state.keyword = String(nextKeyword ?? "");
+      emitChange();
+    },
+    search: searchTracks,
+    playQuality: playTrackQuality,
+    playItemDefault(item) {
+      if (!item) return;
+      const q = pickDefaultQualityFor(item, state.currentTrack?.quality || "");
+      if (q) playTrackQuality(item, q);
+    },
+    prev: () => stepAdjacentTrack(-1),
+    next: () => stepAdjacentTrack(1),
+    cycleLoopMode() {
+      state.loopMode = state.loopMode === "one" ? "list" : "one";
+      savePrefs();
+      emitChange();
+    },
+    clearPlayError() {
+      if (!state.playError) return;
+      state.playError = "";
+      emitChange();
+    },
     togglePlay,
-    prev: () => switchTrack(-1),
-    next: () => switchTrack(1),
-    cycleMode() {
-      const order = ["list", "one", "shuffle"];
-      state.mode = order[(order.indexOf(state.mode) + 1) % order.length];
-      savePrefs();
-      emitChange();
-    },
-    toggleLyrics() {
-      state.lyricsEnabled = !state.lyricsEnabled;
-      lyricStage?.setEnabled(state.lyricsEnabled);
-      savePrefs();
-      if (state.lyricsEnabled) {
-        ensureLyricsLoaded(true);
-        syncLyricClock();
-      } else {
-        window.clearInterval(state.lyricTimer);
-      }
-      emitChange();
-    },
     setScrubbing(on) {
       state.scrubbing = Boolean(on);
     },
@@ -679,7 +710,7 @@ export function mountBgmPlayer() {
       state.scrubbing = true;
       const p = Math.min(1, Math.max(0, Number(ratio0to1000) / 1000));
       root.style.setProperty("--bgm-p", p.toFixed(4));
-      const dur = state.engine === "spotify" ? (state.spDurMs || 0) / 1000 : audio.duration || 0;
+      const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
       state.curSec = dur > 0 ? p * dur : 0;
       state.durSec = dur;
       emitChange();
@@ -687,18 +718,7 @@ export function mountBgmPlayer() {
     commitSeek(ratio0to1000) {
       const p = Math.min(1, Math.max(0, Number(ratio0to1000) / 1000));
       state.scrubbing = false;
-      if (state.engine === "spotify") {
-        if (state.spDurMs > 0) {
-          const targetMs = p * state.spDurMs;
-          state.spPosMs = targetMs;
-          state.spSyncedAt = performance.now();
-          state.curSec = targetMs / 1000;
-          sp.seek(targetMs);
-        }
-        emitChange();
-        return;
-      }
-      const dur = audio.duration || 0;
+      const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
       if (dur > 0) {
         audio.currentTime = p * dur;
         state.curSec = audio.currentTime;
@@ -710,7 +730,6 @@ export function mountBgmPlayer() {
       state.muted = state.volume === 0;
       audio.muted = state.muted;
       audio.volume = state.volume;
-      sp.setVolume(state.muted ? 0 : state.volume);
       root.classList.toggle("is-muted", state.muted);
       savePrefs();
       emitChange();
@@ -718,116 +737,30 @@ export function mountBgmPlayer() {
     toggleMute() {
       state.muted = !state.muted;
       audio.muted = state.muted;
-      sp.setVolume(state.muted ? 0 : state.volume);
       root.classList.toggle("is-muted", state.muted);
       emitChange();
     },
-    pickLocal(idx) {
-      if (state.engine !== "local") setEngine("local");
-      if (idx === state.idx) togglePlay();
-      else switchTrack(0, idx);
-    },
-    setEngine(eng) {
-      setEngine(eng);
-    },
-    setManualCid(cid) {
-      setStoredClientId(cid);
-    },
-    async loginSpotify(manualCid = "") {
-      try {
-        setSpNotice("正在跳转至 Spotify 授权…", false);
-        await sp.startLogin(manualCid.trim());
-      } catch (err) {
-        setSpNotice(err?.message || "登录发起失败", true);
+    notifyResolvedPic(source, id, resolvedUrl) {
+      const cleanUrl = typeof resolvedUrl === "string" ? resolvedUrl.trim() : "";
+      if (!source || !id) return;
+      let changed = false;
+      for (const item of state.results) {
+        if (item.source === source && item.id === id && item.pic !== cleanUrl) {
+          item.pic = cleanUrl;
+          changed = true;
+        }
       }
-    },
-    logoutSpotify() {
-      sp.disconnect();
-      state.spCurrentTrack = null;
-      state.spTracks = [];
-      state.playing = false;
-      root.classList.remove("is-playing");
-      window.clearInterval(state.spTickTimer);
-      setSpNotice("已断开 Spotify 连接", false);
-      if (tracks.length > 0) setEngine("local", false);
-      else refreshVisibility();
-      emitChange();
-    },
-    async searchSpotify(query) {
-      const q = String(query || "").trim();
-      if (!q) {
-        try {
-          const recent = await sp.fetchRecentTracks();
-          state.spTracks = recent;
-          setSpNotice("", false);
-        } catch {}
-        return;
+      if (state.currentTrack && state.currentTrack.source === source && state.currentTrack.id === id) {
+        if (state.currentTrack.pic !== cleanUrl) {
+          state.currentTrack.pic = cleanUrl;
+          syncPillHeader();
+          changed = true;
+        }
       }
-      setSpNotice(`正在搜索「${q}」…`, false);
-      try {
-        const items = await sp.searchTracks(q);
-        state.spTracks = items;
-        setSpNotice(items.length ? "" : "未找到匹配的 Spotify 歌曲", false);
-      } catch (err) {
-        setSpNotice(err?.message || "搜索失败", true);
-      }
-    },
-    async pickSpotify(idx) {
-      const chosen = state.spTracks[idx];
-      if (!chosen) return;
-      if (!audio.paused) fadeAudioTo(0, 150, () => audio.pause());
-      if (chosen.uri === state.spCurrentTrack?.uri) {
-        togglePlay();
-        return;
-      }
-      setSpNotice(`正在播放 ${chosen.title}…`, false);
-      try {
-        await sp.playUris(state.spTracks.map((t) => t.uri), idx);
-        setSpNotice("", false);
-      } catch (err) {
-        setSpNotice(err?.message || "播放失败", true);
-      }
+      if (changed) emitChange();
     },
   };
 
-  // ──── 跨页路由更新歌单与配置同步 ────
-  root._syncFromSeed = () => {
-    const fresh = readSeed();
-    siteSpotifyCid = fresh.spotifyClientId;
-    const curSrc = tracks[state.idx]?.src;
-    tracks = fresh.tracks;
-    refreshVisibility();
-    if (tracks.length) {
-      const hitIdx = curSrc ? tracks.findIndex((t) => t.src === curSrc) : -1;
-      state.idx = hitIdx >= 0 ? hitIdx : Math.min(state.idx, tracks.length - 1);
-      if (state.engine === "local") applyLocalTrackMeta(!state.playing);
-    } else if (state.engine === "local") {
-      if (!audio.paused) audio.pause();
-      setEngine("spotify", false);
-    }
-    emitChange();
-  };
-
-  // ──── 启动初始化与 PKCE 授权回调拦截 ────
-  refreshVisibility();
-  if (tracks.length > 0) {
-    setEngine("local", false);
-  } else {
-    setEngine("spotify", false);
-  }
-
-  sp.handleUrlCallback()
-    .then(({ handled, shouldOpen }) => {
-      refreshVisibility();
-      if (handled) {
-        setEngine("spotify", true);
-        if (shouldOpen) setSheetOpen(true);
-      }
-    })
-    .catch((err) => {
-      refreshVisibility();
-      setEngine("spotify", false);
-      setSheetOpen(true);
-      setSpNotice(err?.message || "Spotify 授权失败", true);
-    });
+  syncPillHeader();
+  syncRouteVisibility();
 }

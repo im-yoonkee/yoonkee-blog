@@ -1,5 +1,12 @@
 [
   {
+    "slug": "music",
+    "href": "/tools/music",
+    "name": "在线音乐",
+    "category": "视听媒体",
+    "description": "多音源搜索与多档音质按需流式代理播放，支持跨页面无缝续播。"
+  },
+  {
     "slug": "ip",
     "href": "/tools/ip",
     "name": "IP 检测",

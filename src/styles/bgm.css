@@ -1,4 +1,4 @@
-/* ──── 左下角三态液态玻璃灵动胶囊触发器与袅袅炊烟歌词舞台（控制面板由 Glisse MusicSheet 承载） ──── */
+/* ──── 左下角液态玻璃灵动续播胶囊（收起圆珠态 / 展开胶囊态，点击直达 /tools/music 页面） ──── */
 
 .bgm-root {
   position: fixed;
@@ -10,8 +10,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.bgm-lyric-stage[hidden] {
-  display: none !important;
+/* 处于 /tools/music 独立播放器页时，隐藏左下角迷你胶囊；离开该页自动恢复跨页续播胶囊 */
+.bgm-root[data-on-music-page="1"] .bgm-pill {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.92);
 }
 
 /* ──── 1. 三态灵动胶囊本体（iOS Clear 清透高折射水滴胶囊 · 任意 DPR 缩放下严格几何同心对齐） ──── */
@@ -48,9 +51,8 @@ html[data-ink="light"] .bgm-pill {
   box-shadow: var(--yk-clear-bezel-shadow);
 }
 
-/* 展开态（播放初 4s / 悬停唤醒 / MusicSheet 打开时；左内边距 5px 使 30px 唱片圆心与 40px 圆珠完全重合） */
-.bgm-root[data-state="expanded"] .bgm-pill,
-.bgm-root.is-open .bgm-pill {
+/* 展开态（播放初 4s / 悬停唤醒；左内边距 5px 使 30px 唱片圆心与 40px 圆珠完全重合） */
+.bgm-root[data-state="expanded"] .bgm-pill {
   justify-content: flex-start;
   max-width: 226px;
   padding: 0 6px 0 5px;
@@ -76,7 +78,7 @@ html[data-ink="light"] .bgm-pill {
   stroke-dashoffset: calc(106.81 * (1 - var(--bgm-p, 0)));
   opacity: 0.55;
 }
-.bgm-root[data-state="compact"]:not(.is-open) .bgm-ring {
+.bgm-root[data-state="compact"] .bgm-ring {
   opacity: 1;
 }
 
@@ -102,8 +104,7 @@ html[data-ink="light"] .bgm-pill {
   background: var(--ink);
   opacity: 0.55;
 }
-.bgm-root[data-state="expanded"] .bgm-pill-line,
-.bgm-root.is-open .bgm-pill-line {
+.bgm-root[data-state="expanded"] .bgm-pill-line {
   opacity: 1;
 }
 
@@ -120,8 +121,7 @@ html[data-ink="light"] .bgm-pill {
   cursor: var(--yk-cur-pointer, pointer);
   transition: gap 0.36s var(--spring-out);
 }
-.bgm-root[data-state="expanded"] .bgm-pill-main,
-.bgm-root.is-open .bgm-pill-main {
+.bgm-root[data-state="expanded"] .bgm-pill-main {
   gap: 8px;
 }
 
@@ -216,8 +216,7 @@ html[data-ink="light"] .bgm-pill {
     max-width 0.42s var(--spring-out),
     opacity 0.24s var(--ease-out);
 }
-.bgm-root[data-state="expanded"] .bgm-pill-text,
-.bgm-root.is-open .bgm-pill-text {
+.bgm-root[data-state="expanded"] .bgm-pill-text {
   max-width: 124px;
   opacity: 1;
 }
@@ -256,8 +255,7 @@ html[data-ink="light"] .bgm-pill {
 .bgm-pill-action:hover {
   background: color-mix(in srgb, var(--ink) 14%, transparent);
 }
-.bgm-root[data-state="expanded"] .bgm-pill-action,
-.bgm-root.is-open .bgm-pill-action {
+.bgm-root[data-state="expanded"] .bgm-pill-action {
   width: 28px;
   margin-left: 5px;
   opacity: 1;
@@ -284,77 +282,6 @@ html[data-ink="light"] .bgm-pill {
   .bgm-pill {
     display: none !important;
   }
-  .bgm-lyric-stage {
-    left: 8px;
-    bottom: 0;
-  }
-  .bgm-root.is-open .bgm-lyric-stage {
-    opacity: 0;
-  }
-}
-
-/* ──── 2. 烟囱袅袅炊烟歌词舞台（纯艺术行楷无框裸字 · 连续流体垂直升腾） ──── */
-.bgm-lyric-stage {
-  position: absolute;
-  left: 20px;
-  bottom: 46px;
-  z-index: 2;
-  width: 1px;
-  height: 260px;
-  pointer-events: none;
-  overflow: visible;
-  transition: opacity 0.28s var(--ease-out);
-}
-
-.bgm-lyric-plume {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.bgm-smoke-glyph {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  display: inline-block;
-  white-space: nowrap;
-  padding: 0;
-  margin: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  font-family: "Source Serif 4", "Ma Shan Zheng", "LXGW WenKai TC", "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", serif;
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  color: rgba(28, 25, 22, 0.88);
-  text-shadow:
-    0 1px 8px rgba(255, 255, 255, 0.72),
-    0 0 18px rgba(255, 255, 255, 0.45);
-  transform-origin: center center;
-  will-change: transform, opacity, filter;
-  pointer-events: none;
-  user-select: none;
-}
-
-.bgm-smoke-glyph.is-word {
-  font-family: "Source Serif 4", Georgia, serif;
-  font-style: italic;
-  font-size: 17.5px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-html[data-ink="light"] .bgm-smoke-glyph {
-  color: rgba(251, 247, 242, 0.92);
-  text-shadow:
-    0 0 10px rgba(255, 248, 236, 0.32),
-    0 2px 14px rgba(6, 8, 22, 0.55);
 }
 
 @media print {

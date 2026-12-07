@@ -1,6 +1,7 @@
 // Astro 本地开发服务器桥接插件：挂载 Cloudflare Worker /api/* 路由 + 本地 /admin 磁盘实时读写（触发 Vite HMR 热重载）
 import fs from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import worker from "./cms-oauth-worker.js";
 
@@ -127,8 +128,22 @@ export function localDevStudioPlugin() {
             const webReq = new Request(u.href, { method: req.method, headers, body: bodyBuf });
             const webRes = await worker.fetch(webReq, { ASSETS: { fetch: () => new Response("Not Found", { status: 404 }) } });
             res.statusCode = webRes.status;
-            webRes.headers.forEach((val, key) => res.setHeader(key, val));
-            res.end(Buffer.from(await webRes.arrayBuffer()));
+            webRes.headers.forEach((val, key) => {
+              if (key.toLowerCase() === "content-encoding") return;
+              res.setHeader(key, val);
+            });
+            if (!webRes.body || req.method === "HEAD") {
+              res.end();
+              return;
+            }
+            const nodeStream = Readable.fromWeb(webRes.body);
+            nodeStream.on("error", () => {
+              if (!res.writableEnded) res.end();
+            });
+            res.on("close", () => {
+              nodeStream.destroy();
+            });
+            nodeStream.pipe(res);
           } catch (err) {
             sendJson(res, 500, { error: String(err?.message || err) });
           }

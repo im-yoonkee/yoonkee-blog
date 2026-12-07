@@ -1,25 +1,5 @@
 ---
-import musicData from "../data/music.json";
-import { site } from "../config";
-
-export interface TrackItem {
-  id?: string;
-  title: string;
-  artist?: string;
-  src: string;
-  cover?: string;
-}
-
-const tracks = ((musicData as TrackItem[]) || []).filter((t) => Boolean(t?.src?.trim()));
-const spotifyClientId = ((site as { spotify?: { clientId?: string } }).spotify?.clientId || "").trim();
-const seedPayload = { tracks, spotifyClientId };
 ---
-
-<script
-  type="application/json"
-  id="bgm-tracks-seed"
-  set:html={JSON.stringify(seedPayload).replace(/</g, "\\u003c")}
-/>
 
 <div
   class="bgm-root"
@@ -27,15 +7,14 @@ const seedPayload = { tracks, spotifyClientId };
   transition:persist="bgm-player"
   data-bgm-root
   data-state="idle"
-  data-engine="local"
   style="--bgm-p: 0"
 >
-  <!-- 烟囱袅袅炊烟歌词舞台（纯艺术字体无框垂直升腾，全程鼠标点击穿透） -->
-  <div class="bgm-lyric-stage" data-bgm-lyric-stage aria-hidden="true">
-    <div class="bgm-lyric-plume" data-bgm-lyric-plume />
-  </div>
+  <!-- 全站唯一跨页持久化原生 <audio> 播放实例（音频流统一经 /api/music/proxy 转发） -->
+  <audio id="yk-bgm-audio" data-bgm-audio preload="none"></audio>
+  <!-- 供胶囊点击触发 Astro ClientRouter 无刷新跳转至 /tools/music 页面 -->
+  <a href="/tools/music" data-bgm-nav-link hidden tabindex="-1" aria-hidden="true"></a>
 
-  <!-- 左下角三态灵动胶囊本体（idle 圆钮 / compact 声波圆珠 / expanded 舒展歌名胶囊；点击打开 MusicSheet） -->
+  <!-- 左下角灵动胶囊本体（在非 /tools/music 页面悬浮续播；点击进入 /tools/music 页面） -->
   <div class="bgm-pill liquid" data-bgm-pill data-liquid>
     <svg class="bgm-ring" viewBox="0 0 38 38" aria-hidden="true">
       <circle cx="19" cy="19" r="17" />
@@ -45,9 +24,7 @@ const seedPayload = { tracks, spotifyClientId };
       type="button"
       class="bgm-pill-main"
       data-bgm-pill-main
-      aria-label="背景音乐"
-      aria-haspopup="dialog"
-      aria-expanded="false"
+      aria-label="前往在线音乐页面"
     >
       <span class="bgm-orb-visual">
         <span class="bgm-orb-disc" data-bgm-pill-art aria-hidden="true" />
@@ -62,7 +39,7 @@ const seedPayload = { tracks, spotifyClientId };
       </span>
 
       <span class="bgm-pill-text">
-        <span class="bgm-pill-title" data-bgm-pill-title>播放音乐</span>
+        <span class="bgm-pill-title" data-bgm-pill-title>搜索音乐</span>
       </span>
     </button>
 

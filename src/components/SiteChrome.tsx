@@ -7,7 +7,6 @@ import { translateTerm, useSiteLang } from "../lib/i18n";
 
 const LazySearchSheet = lazy(() => import("./SearchSheet"));
 const LazySkySheet = lazy(() => import("./SkySheet"));
-const LazyMusicSheet = lazy(() => import("./MusicSheet"));
 
 export interface NavItemConfig {
   href: string;
@@ -309,7 +308,6 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
   });
   const [searchBooted, setSearchBooted] = useState(false);
   const [skyBooted, setSkyBooted] = useState(false);
-  const [musicBooted, setMusicBooted] = useState(false);
 
   const toolbarBoxRef = useRef<HTMLDivElement>(null);
   const moreHostRef = useRef<HTMLDivElement>(null);
@@ -386,19 +384,29 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
     };
   }, []);
 
-  // 同步后台播放器状态供手机端右上菜单展示，并在用户首次展开播放器抽屉时按需挂载 MusicSheet
+  // 同步后台播放器状态供手机端右上菜单展示（加严格值相等性短路，杜绝播放期间高频触发顶栏 React 重渲染）
   useEffect(() => {
     const syncBgm = () => {
       const api = (window as any).__bgm;
       const s = api?.getSnapshot?.();
       if (!s) return;
-      if (s.open) setMusicBooted(true);
-      setBgmSnap({
-        playing: Boolean(s.playing),
-        title: String(s.header?.title || ""),
-        artist: String(s.header?.artist || ""),
-        coverCss: String(s.header?.coverCss || DEFAULT_BGM_SNAP.coverCss),
-      });
+      const nextPlaying = Boolean(s.playing);
+      const nextTitle = String(s.header?.title || "");
+      const nextArtist = String(s.header?.artist || "");
+      const nextCover = String(s.header?.coverCss || DEFAULT_BGM_SNAP.coverCss);
+      setBgmSnap((prev) =>
+        prev.playing === nextPlaying &&
+        prev.title === nextTitle &&
+        prev.artist === nextArtist &&
+        prev.coverCss === nextCover
+          ? prev
+          : {
+              playing: nextPlaying,
+              title: nextTitle,
+              artist: nextArtist,
+              coverCss: nextCover,
+            },
+      );
     };
     syncBgm();
     window.addEventListener("bgmchange", syncBgm);
@@ -655,11 +663,10 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
     window.dispatchEvent(new CustomEvent("yk:toggle-sky", { detail: { anchor } }));
   }, [skyBooted]);
 
-  const openMusicSheet = useCallback(() => {
+  const goToMusicPage = useCallback(() => {
     setMoreOpen(false);
-    setMusicBooted(true);
-    (window as any).__bgm?.setOpen?.(true);
-  }, []);
+    navigateTo("/tools/music");
+  }, [navigateTo]);
 
   const toggleMusicPlay = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -684,11 +691,11 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
       : "背景音乐";
   const musicSubText = bgmSnap.playing
     ? lang === "en"
-      ? "Playing · Tap for playlist"
-      : "正在播放 · 点此展开歌单"
+      ? "Playing · Tap for Listening Room"
+      : "正在播放 · 点此前往在线音乐"
     : lang === "en"
-      ? "Paused · Tap to open player"
-      : "点此打开播放器";
+      ? "Tap to open Listening Room"
+      : "点此前往在线音乐";
 
   return (
     <>
@@ -823,14 +830,14 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
               role="menu"
               aria-hidden={!moreOpen}
             >
-              {/* 1. 音乐控制双触控行：左区打开完整歌单抽屉，右圆钮一键播放/暂停 */}
+              {/* 1. 音乐控制双触控行：左区跳转在线音乐页面，右圆钮一键播放/暂停 */}
               <div className="yk-menu-music-row">
                 <button
                   type="button"
                   role="menuitem"
                   className="yk-menu-music-main"
                   tabIndex={moreOpen ? 0 : -1}
-                  onClick={openMusicSheet}
+                  onClick={goToMusicPage}
                 >
                   <span
                     className={`yk-menu-disc ${bgmSnap.playing ? "is-playing" : ""}`}
@@ -942,11 +949,10 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
         </>
       )}
 
-      {/* 搜索、天色与背景音乐 Glisse Sheet 抽屉（首屏零水合负担，首次唤起时按需异步挂载） */}
+      {/* 搜索与天色 Glisse Sheet 抽屉（首屏零水合负担，首次唤起时按需异步挂载） */}
       <Suspense fallback={null}>
         {searchBooted && <LazySearchSheet initialOpen />}
         {skyBooted && <LazySkySheet initialOpen />}
-        {musicBooted && <LazyMusicSheet />}
       </Suspense>
     </>
   );

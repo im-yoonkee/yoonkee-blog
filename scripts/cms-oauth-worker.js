@@ -9,6 +9,7 @@
  * - GITHUB_CLIENT_SECRET
  */
 import { handleTranslateRequest } from "./translate-engine.js";
+import { handleMusicApiRequest } from "../src/music/server.js";
 
 function parseCookies(header) {
   const out = {};
@@ -89,7 +90,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // 0. 线上域名强制 HTTP -> HTTPS 301 升级（保障 Web Crypto PKCE 与 Spotify EME 安全上下文）
+    // 0. 线上域名强制 HTTP -> HTTPS 301 升级（保障 Web Crypto PKCE 安全上下文）
     if (url.protocol === "http:" && url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
       url.protocol = "https:";
       return Response.redirect(url.toString(), 301);
@@ -323,116 +324,9 @@ export default {
       });
     }
 
-    // 4.5 自动同步歌词多源检索聚合接口（LRCLIB 优先 + 华语曲库 LRC 兜底）
-    if (url.pathname === "/api/lyrics") {
-      const rawTitle = (url.searchParams.get("title") || "").trim();
-      const rawArtist = (url.searchParams.get("artist") || "").trim();
-      const durSec = Number(url.searchParams.get("duration") || 0);
-
-      if (!rawTitle) {
-        return new Response(JSON.stringify({ ok: false, lrc: "" }), {
-          status: 400,
-          headers: { "Content-Type": "application/json; charset=utf-8" },
-        });
-      }
-
-      // 清洗常见后缀噪音（如 - Remastered, (Live), feat. 等）提升匹配命中率
-      const cleanTitle = rawTitle
-        .replace(/\s*[-–—]\s*(?:\d{4}\s*)?(?:remaster(?:ed)?|live|version|edit|mono|stereo).*$/i, "")
-        .replace(/\s*\((?:feat\.|ft\.|with\s|live|remaster|示例)[^)]*\)/gi, "")
-        .trim() || rawTitle;
-      const cleanArtist = rawArtist
-        .replace(/\s*\/\s*.*$/, "")
-        .replace(/^(?:纯音乐|本地歌单|Spotify|未知.*)$/i, "")
-        .trim();
-
-      const pickBestCandidate = (items, getDurSec, getLrc) => {
-        const valid = items
-          .map((it) => ({ lrc: getLrc(it) || "", dur: Number(getDurSec(it) || 0) }))
-          .filter((it) => /\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/.test(it.lrc));
-        if (!valid.length) return "";
-        if (durSec > 5) {
-          valid.sort((a, b) => Math.abs(a.dur - durSec) - Math.abs(b.dur - durSec));
-        }
-        return valid[0].lrc;
-      };
-
-      let syncedLrc = "";
-      let source = "";
-
-      // 源 1：LRCLIB 开源同步歌词库
-      const q1 = cleanArtist ? `${cleanTitle} ${cleanArtist}` : cleanTitle;
-      const lrcLibList = await fetchJsonWithTimeout(
-        `https://lrclib.net/api/search?q=${encodeURIComponent(q1)}`,
-        3800,
-      );
-      if (Array.isArray(lrcLibList) && lrcLibList.length) {
-        syncedLrc = pickBestCandidate(lrcLibList, (i) => i.duration, (i) => i.syncedLyrics);
-        if (syncedLrc) source = "lrclib";
-      }
-
-      // 若带歌手名未命中（如中英译名差异 Jay Chou vs 周杰伦），仅用纯净歌名二次检索 LRCLIB
-      if (!syncedLrc && cleanArtist) {
-        const lrcLibTitleOnly = await fetchJsonWithTimeout(
-          `https://lrclib.net/api/search?q=${encodeURIComponent(cleanTitle)}`,
-          3200,
-        );
-        if (Array.isArray(lrcLibTitleOnly) && lrcLibTitleOnly.length) {
-          syncedLrc = pickBestCandidate(lrcLibTitleOnly, (i) => i.duration, (i) => i.syncedLyrics);
-          if (syncedLrc) source = "lrclib";
-        }
-      }
-
-      // 源 2：华语流行曲库公开 LRC 兜底
-      if (!syncedLrc) {
-        try {
-          const ctl = new AbortController();
-          const tmr = setTimeout(() => ctl.abort(), 3800);
-          const searchBody = new URLSearchParams({ s: q1, type: "1", offset: "0", limit: "6" });
-          const searchRes = await fetch("https://music.163.com/api/search/get", {
-            method: "POST",
-            signal: ctl.signal,
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded",
-              Referer: "https://music.163.com/",
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            },
-            body: searchBody,
-          });
-          clearTimeout(tmr);
-          if (searchRes.ok) {
-            const sJson = await searchRes.json();
-            const songs = sJson?.result?.songs || [];
-            if (songs.length) {
-              if (durSec > 5) {
-                songs.sort(
-                  (a, b) => Math.abs((a.duration || 0) / 1000 - durSec) - Math.abs((b.duration || 0) / 1000 - durSec),
-                );
-              }
-              for (const cand of songs.slice(0, 2)) {
-                const lyrJson = await fetchJsonWithTimeout(
-                  `https://music.163.com/api/song/lyric?id=${cand.id}&lv=1`,
-                  3000,
-                  { Referer: "https://music.163.com/" },
-                );
-                const raw = lyrJson?.lrc?.lyric || "";
-                if (/\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/.test(raw)) {
-                  syncedLrc = raw;
-                  source = "netease";
-                  break;
-                }
-              }
-            }
-          }
-        } catch {}
-      }
-
-      return new Response(JSON.stringify({ ok: Boolean(syncedLrc), source, lrc: syncedLrc }), {
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": syncedLrc ? "public, max-age=86400" : "no-store",
-        },
-      });
+    // 4.35 自建音源搜索、按需取链、封面解析与流式代理网关（/api/music/search | url | pic | proxy）
+    if (url.pathname.startsWith("/api/music/")) {
+      return handleMusicApiRequest(request, env || {});
     }
 
     // 4.4 同域 GitHub 仓库实时状态边缘缓存网关（每 30 分钟自动回源刷新 stars / forks / pushedAt）

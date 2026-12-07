@@ -2,6 +2,7 @@
 import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import worker from "./cms-oauth-worker.js";
 
@@ -74,6 +75,7 @@ async function serveAsset(reqUrl, rangeHeader = "") {
           headers: {
             "Content-Type": contentType,
             "Accept-Ranges": "bytes",
+            ...(ext === ".html" ? { "Cache-Control": "no-store" } : {}),
             ...(ext === ".css" || ext === ".woff2"
               ? {
                   "Access-Control-Allow-Origin": "*",
@@ -119,9 +121,22 @@ const server = http.createServer(async (req, res) => {
       webRes = await serveAsset(fullUrl, req.headers.range || "");
     }
     res.statusCode = webRes.status;
-    webRes.headers.forEach((val, key) => res.setHeader(key, val));
-    const ab = await webRes.arrayBuffer();
-    res.end(Buffer.from(ab));
+    webRes.headers.forEach((val, key) => {
+      if (key.toLowerCase() === "content-encoding") return;
+      res.setHeader(key, val);
+    });
+    if (!webRes.body || req.method === "HEAD") {
+      res.end();
+      return;
+    }
+    const nodeStream = Readable.fromWeb(webRes.body);
+    nodeStream.on("error", () => {
+      if (!res.writableEnded) res.end();
+    });
+    res.on("close", () => {
+      nodeStream.destroy();
+    });
+    nodeStream.pipe(res);
   } catch (err) {
     res.statusCode = 500;
     res.end(String(err?.stack || err));

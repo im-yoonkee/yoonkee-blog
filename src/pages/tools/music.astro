@@ -1,0 +1,13 @@
+---
+import Base from "../../layouts/Base.astro";
+import MusicWorkspace from "../../components/MusicWorkspace";
+---
+
+<Base
+  title="在线音乐 · Listening Room"
+  description="搜歌名或歌手，选一首就能听，切换页面不会中断当前音乐。"
+>
+  <main id="content" class="wrap yk-lr-page" data-pagefind-ignore>
+    <MusicWorkspace client:load />
+  </main>
+</Base>
