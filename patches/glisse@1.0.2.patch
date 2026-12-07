@@ -1,5 +1,5 @@
 diff --git a/dist/index.cjs b/dist/index.cjs
-index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..94fd68f83e0bfcbe84cd6b7a67f91d112806bcb4 100644
+index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..7a0c15cbab0dc9f324e380d4de9e5df0e85a0721 100644
 --- a/dist/index.cjs
 +++ b/dist/index.cjs
 @@ -17,7 +17,7 @@ function insertStyles(css) {
@@ -136,7 +136,78 @@ index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..94fd68f83e0bfcbe84cd6b7a67f91d11
  	const box = {
  		x: 0,
  		y: 0,
-@@ -7187,7 +7188,7 @@ function Panel({ dialog, latest, ahead, open, active, points, handle, fullWidth,
+@@ -6625,25 +6626,27 @@ const DRAG = [
+ 	44.2
+ ];
+ const LENS$2 = {
+-	strength: .2,
++	strength: .16,
+ 	strengthProperty: "--lg-tab-bend",
+-	dispersion: 4,
++	dispersion: .2,
+ 	dispersionProperty: "--lg-tab-dispersion",
+ 	depth: 4,
+ 	dome: 0,
+ 	splay: 1,
+ 	ink: true,
+-	blur: 3,
+-	lightLifts: true
++	blur: .4,
++	lightLifts: true,
++	paintsLight: true
+ };
+ const SEGMENT_LENS = {
+-	strength: .3,
++	strength: .22,
+ 	strengthProperty: "--lg-segment-bend",
+-	dispersion: .1,
++	dispersion: .12,
+ 	depth: 2.5,
+ 	dome: 0,
+ 	splay: 1,
+-	lightLifts: true
++	lightLifts: true,
++	paintsLight: true
+ };
+ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options, bendsBackdrop, select, ahead = true) {
+ 	const tabs = [...labels.querySelectorAll(".lg-tab")];
+@@ -6662,7 +6665,7 @@ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options,
+ 		x: 0,
+ 		lift: 0
+ 	};
+-	const refraction = createLens(lens, lensed, options, labels);
++	const refraction = boxUnits() ? null : createLens(lens, lensed, options, labels);
+ 	const backdrop = bendsBackdrop && refractsBackdrop() ? createBackdropLens(lens, options) : null;
+ 	let lensing = false;
+ 	const mark = () => bar.toggleAttribute("data-away", active < 0 || Math.abs(state.x - active * slot) > .5);
+@@ -6688,7 +6691,7 @@ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options,
+ 		row.style.transform = `scale(${1 / sx}, ${1 / sy}) translate(${-x + (sx - 1) * (inset + width / 2)}px, ${(sy - 1) * (inset + height / 2)}px)`;
+ 		if (!gesture && lift < .01) delete bar.dataset.refracting;
+ 		mark();
+-		if (lift > .01 !== lensing) {
++		if (refraction && lift > .01 !== lensing) {
+ 			lensing = lift > .01;
+ 			bar.toggleAttribute("data-lensing", lensing);
+ 			refraction.setActive(lensing);
+@@ -6698,7 +6701,7 @@ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options,
+ 		lens.style.setProperty("--lg-rest", String(clamp$1(1 - lift / UNDER, 0, 1)));
+ 		lens.style.setProperty("--lg-under", String(under));
+ 		bar.toggleAttribute("data-under", lift > UNDER);
+-		refraction.update(amount);
++		refraction?.update(amount);
+ 		backdrop?.update(under);
+ 	};
+ 	const x = createSpring(0, REST[0], REST[1], (value) => {
+@@ -6870,7 +6873,7 @@ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options,
+ 			cancelAnimationFrame(settleFrame);
+ 			x.stop();
+ 			lift.stop();
+-			refraction.destroy();
++			refraction?.destroy();
+ 			backdrop?.destroy();
+ 			observer.disconnect();
+ 			for (const key of [
+@@ -7187,7 +7190,7 @@ function Panel({ dialog, latest, ahead, open, active, points, handle, fullWidth,
  	const scrimRef = (0, react.useRef)(null);
  	const bodyRef = (0, react.useRef)(null);
  	const sheet = (0, react.useRef)(null);
@@ -145,7 +216,7 @@ index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..94fd68f83e0bfcbe84cd6b7a67f91d11
  	(0, react.useEffect)(() => {
  		const root = dialog.current;
  		const panel = panelRef.current;
-@@ -8173,7 +8174,7 @@ const OPTIC$1 = {
+@@ -8173,7 +8176,7 @@ const OPTIC$1 = {
  };
  function lensOf({ thumb, bed, magnified, track, fill }, behind) {
  	const filtered = () => createLens(thumb, magnified, LENS$1, bed);
@@ -155,7 +226,7 @@ index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..94fd68f83e0bfcbe84cd6b7a67f91d11
  		layers: () => [track, fill],
  		replaces: bed,
 diff --git a/dist/index.js b/dist/index.js
-index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..850bfb236fb8e0bd71bfa87b26aadfefd1af0291 100644
+index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..aafd5b079a4eaf1c4af689292b55660e998c925c 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -16,7 +16,7 @@ function insertStyles(css) {
@@ -292,7 +363,78 @@ index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..850bfb236fb8e0bd71bfa87b26aadfef
  	const box = {
  		x: 0,
  		y: 0,
-@@ -7186,7 +7187,7 @@ function Panel({ dialog, latest, ahead, open, active, points, handle, fullWidth,
+@@ -6624,25 +6625,27 @@ const DRAG = [
+ 	44.2
+ ];
+ const LENS$2 = {
+-	strength: .2,
++	strength: .16,
+ 	strengthProperty: "--lg-tab-bend",
+-	dispersion: 4,
++	dispersion: .2,
+ 	dispersionProperty: "--lg-tab-dispersion",
+ 	depth: 4,
+ 	dome: 0,
+ 	splay: 1,
+ 	ink: true,
+-	blur: 3,
+-	lightLifts: true
++	blur: .4,
++	lightLifts: true,
++	paintsLight: true
+ };
+ const SEGMENT_LENS = {
+-	strength: .3,
++	strength: .22,
+ 	strengthProperty: "--lg-segment-bend",
+-	dispersion: .1,
++	dispersion: .12,
+ 	depth: 2.5,
+ 	dome: 0,
+ 	splay: 1,
+-	lightLifts: true
++	lightLifts: true,
++	paintsLight: true
+ };
+ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options, bendsBackdrop, select, ahead = true) {
+ 	const tabs = [...labels.querySelectorAll(".lg-tab")];
+@@ -6661,7 +6664,7 @@ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options,
+ 		x: 0,
+ 		lift: 0
+ 	};
+-	const refraction = createLens(lens, lensed, options, labels);
++	const refraction = boxUnits() ? null : createLens(lens, lensed, options, labels);
+ 	const backdrop = bendsBackdrop && refractsBackdrop() ? createBackdropLens(lens, options) : null;
+ 	let lensing = false;
+ 	const mark = () => bar.toggleAttribute("data-away", active < 0 || Math.abs(state.x - active * slot) > .5);
+@@ -6687,7 +6690,7 @@ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options,
+ 		row.style.transform = `scale(${1 / sx}, ${1 / sy}) translate(${-x + (sx - 1) * (inset + width / 2)}px, ${(sy - 1) * (inset + height / 2)}px)`;
+ 		if (!gesture && lift < .01) delete bar.dataset.refracting;
+ 		mark();
+-		if (lift > .01 !== lensing) {
++		if (refraction && lift > .01 !== lensing) {
+ 			lensing = lift > .01;
+ 			bar.toggleAttribute("data-lensing", lensing);
+ 			refraction.setActive(lensing);
+@@ -6697,7 +6700,7 @@ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options,
+ 		lens.style.setProperty("--lg-rest", String(clamp$1(1 - lift / UNDER, 0, 1)));
+ 		lens.style.setProperty("--lg-under", String(under));
+ 		bar.toggleAttribute("data-under", lift > UNDER);
+-		refraction.update(amount);
++		refraction?.update(amount);
+ 		backdrop?.update(under);
+ 	};
+ 	const x = createSpring(0, REST[0], REST[1], (value) => {
+@@ -6869,7 +6872,7 @@ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options,
+ 			cancelAnimationFrame(settleFrame);
+ 			x.stop();
+ 			lift.stop();
+-			refraction.destroy();
++			refraction?.destroy();
+ 			backdrop?.destroy();
+ 			observer.disconnect();
+ 			for (const key of [
+@@ -7186,7 +7189,7 @@ function Panel({ dialog, latest, ahead, open, active, points, handle, fullWidth,
  	const scrimRef = useRef(null);
  	const bodyRef = useRef(null);
  	const sheet = useRef(null);
@@ -301,7 +443,7 @@ index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..850bfb236fb8e0bd71bfa87b26aadfef
  	useEffect(() => {
  		const root = dialog.current;
  		const panel = panelRef.current;
-@@ -8172,7 +8173,7 @@ const OPTIC$1 = {
+@@ -8172,7 +8175,7 @@ const OPTIC$1 = {
  };
  function lensOf({ thumb, bed, magnified, track, fill }, behind) {
  	const filtered = () => createLens(thumb, magnified, LENS$1, bed);

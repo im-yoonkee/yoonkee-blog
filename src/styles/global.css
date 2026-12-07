@@ -234,6 +234,8 @@ html:not(.is-notion):not([data-theme="dark"]) {
   --lg-selection: rgba(255, 255, 255, 0.34);
   --lg-tab-selection: rgba(255, 255, 255, 0.32);
   --lg-tab-well: transparent;
+  --lg-lens: rgba(255, 255, 255, 0.26);
+  --lg-segment-lens: rgba(255, 255, 255, 0.28);
   --lg-segment-track: rgba(255, 255, 255, 0.04);
   --lg-segment-thumb: rgba(255, 255, 255, 0.42);
   --lg-within: rgba(255, 255, 255, 0.2);
@@ -311,11 +313,11 @@ html:not(.is-notion) .lg-segmented-thumb,
 html:not(.is-notion) .lg-tab-bar .lg-tab-lens::before {
   box-shadow: var(--yk-clear-pill-shadow);
 }
-/* 清透玻璃表层文字与图标微距对比衬影，确保在清晰背景文字上方依然锐利可读 */
-html:not(.is-notion) :is(.lg-tab, .lg-tab-copy, .yk-toolbar-brand) {
+/* 清透玻璃表层独立按钮与图标微距对比衬影；注意严禁给 .lg-tab / .lg-tab-copy / .lg-tab-icon 加阴影或 filter，防止破坏 WebKit SVG objectBoundingBox 透镜坐标导致拖动重影溢出 */
+html:not(.is-notion) .yk-toolbar-brand {
   text-shadow: var(--yk-clear-text-guard);
 }
-html:not(.is-notion) :is(.lg-tab-icon > svg, .lg-toolbar-item > svg, .yk-more-fab__icon svg, .yk-search-fab__icon svg) {
+html:not(.is-notion) :is(.lg-toolbar-item > svg, .yk-more-fab__icon svg, .yk-search-fab__icon svg) {
   filter: var(--yk-clear-icon-guard);
 }
 
@@ -679,13 +681,13 @@ body { overflow-x: clip; min-height: 100dvh; }
   height: 20px;
   filter: var(--yk-clear-icon-guard);
 }
-/* 桌面端顶栏升级为 44px 黄金比例（默认 32px/13px 源自手机小分段控件，在 1120px 页面上偏秀气） */
+/* 桌面端顶栏升级为 44px 黄金比例；收敛垂直放大余量使拖动水滴稳居 44px 胶囊轨道内唇线，杜绝边角越界 */
 .yk-toolbar-host .lg-segmented {
   --lg-control-size: 44px;
   --lg-tab-width: 96px;
   --lg-thumb-inset: 3px;
-  --lg-lens-grow-x: 28px;
-  --lg-lens-grow-y: 18px;
+  --lg-lens-grow-x: 16px;
+  --lg-lens-grow-y: 4px;
 }
 .yk-toolbar-host .lg-segmented :is(.lg-tab, .lg-tab-copy) {
   font-size: 15px;
@@ -723,6 +725,9 @@ body { overflow-x: clip; min-height: 100dvh; }
 }
 .yk-tabbar-host .lg-tab-bar[data-icons] {
   --lg-tab-width: var(--yk-m-tab-w);
+  /* 52px 滑块 + 6px 垂直抬起膨胀 = 58px，稳居 60px 高的 TabBar 上下高光唇线内侧 1px，彻底杜绝上方边角溢出 */
+  --lg-lens-grow-x: 14px;
+  --lg-lens-grow-y: 6px;
 }
 /* 标签字号提升至 12px 可读性底线 */
 .yk-tabbar-host .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) {

@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   glisse@1.0.2:
-    hash: bwfeovwvthztpc5upmlpkxv75a
+    hash: 6dflvjdb2ugk7oofucxgcqpopy
     path: patches/glisse@1.0.2.patch
 
 importers:
@@ -36,7 +36,7 @@ importers:
         version: 7.4.14(@types/node@26.6.11)(yaml@2.9.1)
       glisse:
         specifier: ^1.0.2
-        version: 1.0.2(patch_hash=bwfeovwvthztpc5upmlpkxv75a)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 1.0.2(patch_hash=6dflvjdb2ugk7oofucxgcqpopy)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2578,7 +2578,7 @@ snapshots:
 
   github-slugger@2.0.0: {}
 
-  glisse@1.0.2(patch_hash=bwfeovwvthztpc5upmlpkxv75a)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  glisse@1.0.2(patch_hash=6dflvjdb2ugk7oofucxgcqpopy)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
