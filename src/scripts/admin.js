@@ -656,7 +656,11 @@ function bootNotionAdmin() {
         </div>
         <div class="n-prop-row">
           <div class="n-prop-key">仓库标识</div>
-          <div class="n-prop-val"><input type="text" data-pf="repo" value="${esc(p.repo || "")}" placeholder="仓库名 或 owner/repo" /></div>
+          <div class="n-prop-val"><input type="text" data-pf="repo" value="${esc(p.repo || "")}" placeholder="仓库名、owner/repo 或完整网址" /></div>
+        </div>
+        <div class="n-prop-row">
+          <div class="n-prop-key">跳转链接</div>
+          <div class="n-prop-val"><input type="text" data-pf="url" value="${esc(p.url || "")}" placeholder="可选：自定义线上访问地址（如 https://... 或 /tools/ip），留空则跳转 GitHub 仓库" /></div>
         </div>
         <div class="n-prop-row">
           <div class="n-prop-key">项目分类</div>
@@ -763,10 +767,11 @@ function bootNotionAdmin() {
       <table class="n-table">
         <thead>
           <tr>
-            <th style="width:160px">工具名称</th>
-            <th style="width:130px">分类标签</th>
-            <th style="width:150px">跳转路径</th>
+            <th style="width:150px">工具名称</th>
+            <th style="width:120px">分类标签</th>
+            <th style="width:140px">跳转路径</th>
             <th>一句话说明</th>
+            <th style="width:84px">首页展示</th>
             <th style="width:46px"></th>
           </tr>
         </thead>
@@ -778,6 +783,7 @@ function bootNotionAdmin() {
                 <td><input class="n-inline-input" data-tf="${idx}:category" value="${esc(item.category || "")}" /></td>
                 <td><input class="n-inline-input" style="font-family:var(--mono)" data-tf="${idx}:href" value="${esc(item.href || "")}" /></td>
                 <td><input class="n-inline-input" data-tf="${idx}:description" value="${esc(item.description || "")}" /></td>
+                <td style="text-align:center"><input type="checkbox" data-tf-feat="${idx}" ${item.featured ? "checked" : ""} title="勾选后自动展示在首页右侧栏" /></td>
                 <td><button type="button" class="n-ghost-btn is-danger" style="padding:0 6px;height:24px" data-rm-tool="${idx}">×</button></td>
               </tr>`,
             )
@@ -946,6 +952,16 @@ function bootNotionAdmin() {
     return state.siteConfig.techStack;
   }
 
+  function ensureHomePicks() {
+    if (!state.siteConfig.home || typeof state.siteConfig.home !== "object") {
+      state.siteConfig.home = {};
+    }
+    if (!Array.isArray(state.siteConfig.home.picks)) {
+      state.siteConfig.home.picks = [];
+    }
+    return state.siteConfig.home.picks;
+  }
+
   function renderSettingsPage() {
     const groups = [
       {
@@ -1018,6 +1034,7 @@ function bootNotionAdmin() {
     ];
     const navItems = ensureNavItems();
     const techItems = ensureTechStack();
+    const pickItems = ensureHomePicks();
     const techIconOptions = [
       ["ts", "TypeScript"],
       ["python", "Python"],
@@ -1126,6 +1143,44 @@ function bootNotionAdmin() {
       <div style="margin-bottom:8px">
         ${renderProjectCategoriesTable()}
       </div>
+
+      <div class="n-sec-heading">
+        <span>首页侧栏 · 附加收藏链接（可选，留空则仅展示首页精选项目与工具）</span>
+        <button type="button" class="n-mini-action" data-add-pick>+ 添加收藏链接</button>
+      </div>
+      <table class="n-table" style="margin-bottom:8px">
+        <thead>
+          <tr>
+            <th style="width:150px">卡片标题</th>
+            <th style="width:180px">跳转链接（/path 或 https://）</th>
+            <th style="width:130px">角标域名（可留空自动解析）</th>
+            <th>一句话说明</th>
+            <th style="width:74px">排序</th>
+            <th style="width:42px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            pickItems.length
+              ? pickItems
+                  .map(
+                    (item, idx) => `<tr>
+                      <td><input type="text" class="n-inline-input" data-pickf="${idx}:title" value="${esc(item.title || "")}" placeholder="如 常用手册…" /></td>
+                      <td><input type="text" class="n-inline-input" style="font-family:var(--mono)" data-pickf="${idx}:href" value="${esc(item.href || "")}" placeholder="https://..." /></td>
+                      <td><input type="text" class="n-inline-input" data-pickf="${idx}:domain" value="${esc(item.domain || "")}" placeholder="自动提取" /></td>
+                      <td><input type="text" class="n-inline-input" data-pickf="${idx}:description" value="${esc(item.description || "")}" placeholder="简短描述…" /></td>
+                      <td>
+                        <button type="button" class="n-icon-btn" style="display:inline-grid;width:22px;height:22px" data-move-pick="${idx}:-1" title="上移">↑</button>
+                        <button type="button" class="n-icon-btn" style="display:inline-grid;width:22px;height:22px" data-move-pick="${idx}:1" title="下移">↓</button>
+                      </td>
+                      <td><button type="button" class="n-ghost-btn is-danger" style="padding:0 6px;height:24px" data-rm-pick="${idx}" title="删除">×</button></td>
+                    </tr>`,
+                  )
+                  .join("")
+              : `<tr><td colspan="6" style="color:var(--n-faint);padding:14px 10px">暂无附加收藏链接（首页右侧默认直接同步「项目展示」中的精选项目与「工具箱」中勾选首页展示的工具）</td></tr>`
+          }
+        </tbody>
+      </table>
 
       <div class="n-sec-heading">
         <span>关于页面 · 技术栈卡片矩阵（/about）</span>
@@ -1789,6 +1844,39 @@ function bootNotionAdmin() {
       return;
     }
 
+    if (t.closest("[data-add-pick]")) {
+      ensureHomePicks().push({ domain: "", title: "新收藏", description: "", href: "https://" });
+      state.siteDirty = true;
+      renderCanvas();
+      syncTopbar();
+      return;
+    }
+
+    const movePick = t.closest("[data-move-pick]");
+    if (movePick) {
+      const [rawIdx, rawDir] = movePick.dataset.movePick.split(":");
+      const idx = Number(rawIdx);
+      const next = idx + Number(rawDir);
+      const list = ensureHomePicks();
+      if (next >= 0 && next < list.length) {
+        const [picked] = list.splice(idx, 1);
+        list.splice(next, 0, picked);
+        state.siteDirty = true;
+        renderCanvas();
+        syncTopbar();
+      }
+      return;
+    }
+
+    const rmPick = t.closest("[data-rm-pick]");
+    if (rmPick) {
+      ensureHomePicks().splice(Number(rmPick.dataset.rmPick), 1);
+      state.siteDirty = true;
+      renderCanvas();
+      syncTopbar();
+      return;
+    }
+
     if (t.closest("[data-add-tech]")) {
       ensureTechStack().push({ icon: "code", name: "新技术", level: "日常使用" });
       state.siteDirty = true;
@@ -1905,6 +1993,16 @@ function bootNotionAdmin() {
       return;
     }
 
+    if (t.matches("[data-tf-feat]")) {
+      const idx = Number(t.dataset.tfFeat);
+      if (state.tools[idx]) {
+        state.tools[idx].featured = t.checked;
+        state.toolsDirty = true;
+        syncTopbar();
+      }
+      return;
+    }
+
     if (t.dataset.tf) {
       const [idx, key] = t.dataset.tf.split(":");
       const target = state.tools[Number(idx)];
@@ -1949,6 +2047,18 @@ function bootNotionAdmin() {
         } else {
           target[key] = t.value;
         }
+        state.siteDirty = true;
+        syncTopbar();
+      }
+      return;
+    }
+
+    if (t.dataset.pickf) {
+      const [idx, key] = t.dataset.pickf.split(":");
+      const list = ensureHomePicks();
+      const target = list[Number(idx)];
+      if (target) {
+        target[key] = t.value;
         state.siteDirty = true;
         syncTopbar();
       }

@@ -296,6 +296,10 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
   const [skyMode, setSkyMode] = useState("auto");
   const [moreOpen, setMoreOpen] = useState(false);
   const [bgmSnap, setBgmSnap] = useState<BgmMenuSnapshot>(DEFAULT_BGM_SNAP);
+  const [edgeMask, setEdgeMask] = useState<{ top: boolean; bottom: boolean }>({
+    top: false,
+    bottom: true,
+  });
 
   const toolbarBoxRef = useRef<HTMLDivElement>(null);
   const moreHostRef = useRef<HTMLDivElement>(null);
@@ -430,16 +434,32 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
     };
   }, [navItems, holdScrollCollapse, updateMinimized]);
 
-  // 手机端滚动监听
+  // 同步视口上下边缘渐进模糊遮罩显隐，并驱动手机端向下阅读自动收起导航
   useEffect(() => {
     const sc = scrollCtrlRef.current;
     const maxY = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    sc.lastY = Math.min(Math.max(window.scrollY, 0), maxY());
+
+    const syncEdges = (y: number, mY: number) => {
+      const nextTop = y > 10;
+      const nextBottom = mY > 12 && y < mY - 12;
+      setEdgeMask((prev) =>
+        prev.top === nextTop && prev.bottom === nextBottom
+          ? prev
+          : { top: nextTop, bottom: nextBottom },
+      );
+    };
+
+    const initMax = maxY();
+    const initY = Math.min(Math.max(window.scrollY, 0), initMax);
+    sc.lastY = initY;
     sc.acc = 0;
+    syncEdges(initY, initMax);
 
     const handleFrame = () => {
       sc.ticking = false;
-      const y = Math.min(Math.max(window.scrollY, 0), maxY());
+      const mY = maxY();
+      const y = Math.min(Math.max(window.scrollY, 0), mY);
+      syncEdges(y, mY);
       if (!isPhone) {
         sc.lastY = y;
         sc.acc = 0;
@@ -475,9 +495,24 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
       }
     };
 
+    const onLayoutChange = () => {
+      const mY = maxY();
+      const y = Math.min(Math.max(window.scrollY, 0), mY);
+      syncEdges(y, mY);
+    };
+
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onLayoutChange);
+    document.addEventListener("astro:page-load", onLayoutChange);
+    const resizeObs =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onLayoutChange) : null;
+    resizeObs?.observe(document.body);
+
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onLayoutChange);
+      document.removeEventListener("astro:page-load", onLayoutChange);
+      resizeObs?.disconnect();
       window.clearTimeout(sc.holdTimer);
     };
   }, [isPhone, holdScrollCollapse, updateMinimized]);
@@ -557,6 +592,26 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
 
   return (
     <>
+      {/* 视口上下边缘双阶梯渐进模糊与实时天色柔化过渡带（防止滚动时正文与悬浮导航栏重叠打架） */}
+      <div
+        className="yk-edge-guard yk-edge-guard--top"
+        data-active={edgeMask.top ? "1" : undefined}
+        aria-hidden="true"
+      >
+        <i className="yk-edge-blur yk-edge-blur--far" />
+        <i className="yk-edge-blur yk-edge-blur--near" />
+        <span className="yk-edge-wash" />
+      </div>
+      <div
+        className="yk-edge-guard yk-edge-guard--bottom"
+        data-active={edgeMask.bottom ? "1" : undefined}
+        aria-hidden="true"
+      >
+        <i className="yk-edge-blur yk-edge-blur--far" />
+        <i className="yk-edge-blur yk-edge-blur--near" />
+        <span className="yk-edge-wash" />
+      </div>
+
       {/* 桌面端（≥768px）：顶部 Glisse Toolbar */}
       {isPhone === false && (
         <div className="yk-toolbar-host" ref={toolbarBoxRef}>

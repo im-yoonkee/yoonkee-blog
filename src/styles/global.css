@@ -532,6 +532,88 @@ body { overflow-x: clip; min-height: 100dvh; }
   margin-inline: auto;
 }
 
+/* ──── 视口上下边缘双阶梯渐进模糊与 OKLab 实时天色柔化过渡带（防止正文滚入导航栏区域导致观感杂乱） ──── */
+.yk-edge-guard {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 32;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s var(--ease-out);
+}
+.yk-edge-guard[data-active="1"] {
+  opacity: 1;
+}
+.yk-edge-guard--top {
+  top: calc(-1 * env(safe-area-inset-top, 0px));
+  height: calc(env(safe-area-inset-top, 0px) + 96px);
+}
+.yk-edge-guard--bottom {
+  bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+  height: calc(env(safe-area-inset-bottom, 0px) + 88px);
+}
+.yk-edge-blur,
+.yk-edge-wash {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.yk-edge-blur--far {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.yk-edge-blur--near {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.yk-edge-guard--top .yk-edge-blur--far {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 46%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 46%, transparent 100%);
+}
+.yk-edge-guard--top .yk-edge-blur--near {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.78) 36%, transparent 72%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.78) 36%, transparent 72%);
+}
+.yk-edge-guard--bottom .yk-edge-blur--far {
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.72) 46%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.72) 46%, transparent 100%);
+}
+.yk-edge-guard--bottom .yk-edge-blur--near {
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.78) 36%, transparent 72%);
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.78) 36%, transparent 72%);
+}
+/* 在 OKLab 感知均匀色彩空间与当前实时天顶/地平线色无缝混合，杜绝任何灰色断层 */
+.yk-edge-guard--top .yk-edge-wash {
+  background: linear-gradient(
+    to bottom in oklab,
+    color-mix(in oklab, var(--sky-zenith) 76%, transparent) 0%,
+    color-mix(in oklab, var(--sky-zenith) 36%, transparent) 52%,
+    transparent 100%
+  );
+}
+.yk-edge-guard--bottom .yk-edge-wash {
+  background: linear-gradient(
+    to top in oklab,
+    color-mix(in oklab, var(--sky-horizon) 76%, transparent) 0%,
+    color-mix(in oklab, var(--sky-horizon) 34%, transparent) 52%,
+    transparent 100%
+  );
+}
+@media (max-width: 767px) {
+  .yk-edge-guard--top {
+    height: calc(env(safe-area-inset-top, 0px) + 74px);
+  }
+  .yk-edge-guard--bottom {
+    height: calc(env(safe-area-inset-bottom, 0px) + 106px);
+  }
+}
+@media (prefers-contrast: more) {
+  .yk-edge-guard {
+    display: none !important;
+  }
+}
+
 /* ──── Glisse 响应式导航宿主（桌面 ≥768px 顶部 Toolbar / 手机 <768px 底部卷铺盖 TabBar） ──── */
 .yk-tb {
   display: inline-block;
@@ -2618,9 +2700,7 @@ html[data-translating="1"] .yk-lang-glyph {
 }
 
 @media (max-width: 767px) {
-  .yk-toolbar-host,
-  .yk-edge--top,
-  .yk-wash--top {
+  .yk-toolbar-host {
     display: none !important;
   }
   .video-dialog {

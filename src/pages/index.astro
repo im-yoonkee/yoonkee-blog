@@ -3,38 +3,65 @@ import Base from "../layouts/Base.astro";
 import { site } from "../config";
 import { getPosts, postHref, categoryName } from "../lib/content";
 import { loadProjects } from "../lib/projects";
+import { projectCategoryLabel } from "../data/projects";
+import toolsData from "../data/tools.json";
 import { formatDate } from "../lib/format";
 import GitHubRepoCard from "../components/GitHubRepoCard.astro";
 
 interface HomePick {
-  domain: string;
+  domain?: string;
   title: string;
   description: string;
   href: string;
 }
 
-const posts = (await getPosts()).slice(0, 4);
-const projects = await loadProjects();
-const githubProjects = projects.filter((item) => item.featured && item.isGithub).slice(0, 2);
-const latest = posts[0];
+interface ToolSeedItem {
+  slug: string;
+  href: string;
+  name: string;
+  category?: string;
+  description: string;
+  featured?: boolean;
+}
 
+function resolveDisplayDomain(href: string, fallback = ""): string {
+  if (fallback.trim()) return fallback.trim();
+  try {
+    return new URL(href, site.url).hostname.replace(/^www\./i, "");
+  } catch {
+    return fallback;
+  }
+}
+
+const posts = (await getPosts()).slice(0, 4);
+const allProjects = await loadProjects();
+// 完全由后台「项目展示」数据库驱动：优先展示勾选了 featured 的全部精选项目（无数量或类型硬编码截断）
+const featuredProjects = allProjects.filter((item) => item.featured);
+const displayProjects = featuredProjects.length > 0 ? featuredProjects : allProjects.slice(0, 4);
+
+// 动态联动后台「工具箱」中勾选了首页展示（featured）的工具，以及「站点设置」中用户主动配置的收藏链接（零静态硬编码兜底）
+const featuredTools = ((toolsData as ToolSeedItem[]) || []).filter((t) => Boolean(t?.featured && t?.href && t?.name));
 const homeCfg = (site.home || {}) as typeof site.home & { picks?: HomePick[] };
-const picks: HomePick[] = Array.isArray(homeCfg.picks) && homeCfg.picks.length > 0
-  ? homeCfg.picks
-  : [
-      {
-        domain: "yoonkee.com",
-        title: "IP 检测",
-        description: "查看网络出口的归属地、运营商与时区。",
-        href: "/tools/ip",
-      },
-      {
-        domain: "docs.astro.build",
-        title: "Astro 中文文档",
-        description: "搭建这个博客时，我常翻的框架文档。",
-        href: "https://docs.astro.build/zh-cn/",
-      },
-    ];
+const customPicks: HomePick[] = Array.isArray(homeCfg.picks)
+  ? homeCfg.picks.filter((p) => Boolean(p && p.title?.trim() && p.href?.trim()))
+  : [];
+
+const extraCards: HomePick[] = [
+  ...featuredTools.map((t) => ({
+    domain: resolveDisplayDomain(t.href, t.category || ""),
+    title: t.name,
+    description: t.description || "",
+    href: t.href,
+  })),
+  ...customPicks.map((p) => ({
+    domain: resolveDisplayDomain(p.href, p.domain || ""),
+    title: p.title,
+    description: p.description || "",
+    href: p.href,
+  })),
+];
+
+const latest = posts[0];
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -99,7 +126,7 @@ const jsonLd = {
       </div>
     </section>
 
-    <!-- 下半屏双栏：左主栏「最近写的」无框编辑部文章流 + 右侧栏「项目与收藏」纸感卡片栈 -->
+    <!-- 下半屏双栏：左主栏「最近写的」无框编辑部文章流 + 右侧栏完全由后台动态驱动的项目/工具/收藏栈 -->
     <div class="home-board">
       <section class="home-col-main" aria-labelledby="latest-title">
         <div class="board-head">
@@ -131,13 +158,48 @@ const jsonLd = {
 
       <aside class="home-col-side" aria-labelledby="featured-title">
         <div class="board-head board-head-side">
-          <h2 id="featured-title">{site.home?.featuredHeading || "项目与收藏"}</h2>
+          <h2 id="featured-title">{site.home?.featuredHeading || "精选项目"}</h2>
           <a class="text-link" href="/projects">{site.home?.featuredMore || "全部项目 →"}</a>
         </div>
 
         <div class="side-stack">
           {
-            picks.map((pick) => {
+            displayProjects.map((item) => {
+              if (item.isGithub && !item.video) {
+                return <GitHubRepoCard project={item} onSky />;
+              }
+              const external = /^https?:\/\//i.test(item.href);
+              const subLabel = resolveDisplayDomain(item.href, projectCategoryLabel(item.category));
+              return (
+                <a
+                  class="pick-card"
+                  href={item.href}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
+                >
+                  <span class="pick-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+                      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+                      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+                      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+                    </svg>
+                  </span>
+                  <span class="pick-body">
+                    <span class="pick-domain" data-no-translate>{subLabel}</span>
+                    <strong class="pick-title">{item.title || item.name}</strong>
+                    <span class="pick-desc">{item.description || item.summary}</span>
+                  </span>
+                  <svg class="pick-arrow" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75" />
+                  </svg>
+                </a>
+              );
+            })
+          }
+
+          {
+            extraCards.map((pick) => {
               const external = /^https?:\/\//i.test(pick.href);
               return (
                 <a
@@ -152,7 +214,7 @@ const jsonLd = {
                     </svg>
                   </span>
                   <span class="pick-body">
-                    <span class="pick-domain" data-no-translate>{pick.domain}</span>
+                    {pick.domain && <span class="pick-domain" data-no-translate>{pick.domain}</span>}
                     <strong class="pick-title">{pick.title}</strong>
                     <span class="pick-desc">{pick.description}</span>
                   </span>
@@ -163,8 +225,6 @@ const jsonLd = {
               );
             })
           }
-
-          {githubProjects.map((item) => <GitHubRepoCard project={item} onSky />)}
         </div>
       </aside>
     </div>

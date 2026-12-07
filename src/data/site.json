@@ -23,24 +23,11 @@
   "home": {
     "primaryCta": "读最新文章",
     "secondaryCta": "关于我",
-    "featuredHeading": "项目与收藏",
+    "featuredHeading": "精选项目",
     "featuredMore": "全部项目 →",
     "latestHeading": "最近写的",
     "latestMore": "全部文章 →",
-    "picks": [
-      {
-        "domain": "yoonkee.com",
-        "title": "IP 检测",
-        "description": "查看网络出口的归属地、运营商与时区。",
-        "href": "/tools/ip"
-      },
-      {
-        "domain": "docs.astro.build",
-        "title": "Astro 中文文档",
-        "description": "搭建这个博客时，我常翻的框架文档。",
-        "href": "https://docs.astro.build/zh-cn/"
-      }
-    ]
+    "picks": []
   },
   "pages": {
     "projects": {
