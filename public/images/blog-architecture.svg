@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480">
   <rect width="880" height="480" rx="24" fill="#f6f3ee"/>
 
-  <!-- 顶栏分区分组底色 -->
+  <!-- 三层架构分组底框 -->
   <rect x="36" y="36" width="808" height="114" rx="18" fill="#efeae2" stroke="#1c1916" stroke-opacity="0.14" stroke-width="1"/>
   <rect x="36" y="182" width="808" height="116" rx="18" fill="#efeae2" stroke="#1c1916" stroke-opacity="0.14" stroke-width="1"/>
   <rect x="36" y="330" width="808" height="114" rx="18" fill="#efeae2" stroke="#1c1916" stroke-opacity="0.14" stroke-width="1"/>
 
   <!-- 层级标签 -->
   <g fill="#6d655c" font-family="Figtree, PingFang SC, Noto Sans SC, sans-serif" font-size="12" font-weight="600" letter-spacing="0.04em">
-    <text x="56" y="60">01 · 内容源与无数据库后台</text>
-    <text x="56" y="206">02 · 构建期静态管线（Astro 7 SSG）</text>
-    <text x="56" y="354">03 · 边缘服务与浏览器运行层</text>
+    <text x="56" y="60">01 · 内容源与零数据库可视化后台</text>
+    <text x="56" y="206">02 · 构建期静态编译管线（Astro 7 SSG）</text>
+    <text x="56" y="354">03 · 边缘网关与浏览器光学运行层</text>
   </g>
 
   <!-- 模块卡片 -->
@@ -36,23 +36,21 @@
   <g fill="none" stroke="#1c1916" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
     <path d="M288 104h36M316 99l8 5-8 5"/>
     <path d="M556 104h36M584 99l8 5-8 5"/>
-    <!-- 第一层 -> 第二层 -->
     <path d="M440 150v28M435 171l5 7 5-7"/>
-    <!-- 第二层 -> 第三层 -->
     <path d="M440 298v28M435 319l5 7 5-7"/>
   </g>
 
   <!-- 模块文字 -->
   <g font-family="Figtree, PingFang SC, Noto Sans SC, sans-serif" text-anchor="middle">
     <!-- 第一层文字 -->
-    <text x="172" y="100" fill="#1c1916" font-size="15" font-weight="700">/admin 写作台</text>
-    <text x="172" y="120" fill="#5c564e" font-size="12.5">文章 · 项目 · 音频 MP3 转码</text>
+    <text x="172" y="100" fill="#1c1916" font-size="15" font-weight="700">/admin 在线工作区</text>
+    <text x="172" y="120" fill="#5c564e" font-size="12">写作 · 项目 · 分享卡定制 · MP3 转码</text>
 
     <text x="440" y="100" fill="#1c1916" font-size="15" font-weight="700">Worker OAuth 网关</text>
-    <text x="440" y="120" fill="#5c564e" font-size="12.5">/api/auth 同域 GitHub 鉴权</text>
+    <text x="440" y="120" fill="#5c564e" font-size="12">/api/auth 同域 GitHub 鉴权</text>
 
     <text x="708" y="100" fill="#1c1916" font-size="15" font-weight="700">GitHub 仓库 (main)</text>
-    <text x="708" y="120" fill="#5c564e" font-size="12.5">Markdown / MDX / JSON 唯一数据源</text>
+    <text x="708" y="120" fill="#5c564e" font-size="12">Markdown / MDX / JSON 唯一数据源</text>
 
     <!-- 第二层文字 -->
     <text x="147" y="246" fill="#1c1916" font-size="14.5" font-weight="700">Content &amp; Shiki</text>
@@ -62,19 +60,19 @@
     <text x="343" y="266" fill="#5c564e" font-size="12">X 推文 · GitHub · 站内卡片</text>
 
     <text x="539" y="246" fill="#1c1916" font-size="14.5" font-weight="700">Satori + Resvg</text>
-    <text x="539" y="266" fill="#5c564e" font-size="12">构建期生成每篇专属 OG 图</text>
+    <text x="539" y="266" fill="#5c564e" font-size="12">动态 OG 分享图与自适应徽章</text>
 
     <text x="734" y="246" fill="#1c1916" font-size="14.5" font-weight="700">Pagefind (zh)</text>
     <text x="734" y="266" fill="#5c564e" font-size="12">中文分词静态全文索引</text>
 
     <!-- 第三层文字 -->
     <text x="177" y="394" fill="#1c1916" font-size="14.5" font-weight="700">Cloudflare Workers</text>
-    <text x="177" y="414" fill="#5c564e" font-size="12">静态边缘直出 · IP 聚合 · CORS</text>
+    <text x="177" y="414" fill="#5c564e" font-size="12">双向互译 · GitHub 缓存 · IP 聚合</text>
 
-    <text x="440" y="394" fill="#1c1916" font-size="14.5" font-weight="700">实时天色与对比度引擎</text>
-    <text x="440" y="414" fill="#5c564e" font-size="12">OKLab 渐变 · WCAG ≥ 4.6:1 校准</text>
+    <text x="440" y="394" fill="#1c1916" font-size="14.5" font-weight="700">日月轮班天光与对比度引擎</text>
+    <text x="440" y="414" fill="#5c564e" font-size="12">35 帧 OKLab 光谱 · 三级字色校准</text>
 
-    <text x="703" y="394" fill="#1c1916" font-size="14.5" font-weight="700">React 19 + Glisse 岛屿</text>
-    <text x="703" y="414" fill="#5c564e" font-size="12">SVG 折射透镜 · Sheet · 双模播放器</text>
+    <text x="703" y="394" fill="#1c1916" font-size="14.5" font-weight="700">Clear 液态玻璃与交互岛屿</text>
+    <text x="703" y="414" fill="#5c564e" font-size="12">水滴色散折射 · 双模音乐 · 图片灯箱</text>
   </g>
 </svg>

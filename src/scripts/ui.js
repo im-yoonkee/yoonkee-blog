@@ -2,6 +2,7 @@ import { mountCelestial } from "./celestial.js";
 import { setupUnfurl } from "./unfurl.js";
 import { mountBgmPlayer } from "./bgm.js";
 import { mountGlass } from "./glass.js";
+import { setupLightbox } from "./lightbox.js";
 import { KEY_EN_MAP, PHRASE_EN_MAP, TERM_EN_MAP, getSavedLang } from "../lib/i18n";
 import { mountAutoTranslateObserver, syncAutoPageTranslation } from "../lib/auto-translate";
 
@@ -548,6 +549,7 @@ function bootUi() {
   setupScrollTop(signal);
   setupExternalLinks(signal);
   setupVideo(signal);
+  setupLightbox(signal);
   setupUnfurl(signal);
   setupGiscus(signal);
   mountCelestial();
