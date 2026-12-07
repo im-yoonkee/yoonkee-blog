@@ -234,8 +234,9 @@ html:not(.is-notion):not([data-theme="dark"]) {
   --lg-selection: rgba(255, 255, 255, 0.34);
   --lg-tab-selection: rgba(255, 255, 255, 0.32);
   --lg-tab-well: transparent;
-  --lg-lens: rgba(255, 255, 255, 0.26);
-  --lg-segment-lens: rgba(255, 255, 255, 0.28);
+  --lg-lens: rgba(255, 255, 255, 0.08);
+  --lg-lens-drop: rgba(12, 24, 48, 0.20);
+  --lg-segment-lens: rgba(255, 255, 255, 0.18);
   --lg-segment-track: rgba(255, 255, 255, 0.04);
   --lg-segment-thumb: rgba(255, 255, 255, 0.42);
   --lg-within: rgba(255, 255, 255, 0.2);
@@ -275,6 +276,8 @@ html:not(.is-notion)[data-theme="dark"] {
   --lg-selection: rgba(255, 255, 255, 0.11);
   --lg-tab-selection: rgba(255, 255, 255, 0.10);
   --lg-tab-well: transparent;
+  --lg-lens: rgba(255, 255, 255, 0.08);
+  --lg-lens-drop: rgba(0, 0, 0, 0.36);
   --lg-segment-track: transparent;
   --lg-segment-thumb: rgba(255, 255, 255, 0.12);
   --lg-within: rgba(255, 255, 255, 0.08);
@@ -705,23 +708,53 @@ body { overflow-x: clip; min-height: 100dvh; }
   left: 16px;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
-/* 图标标签 + 右下 48px 搜索圆钮动态等分，兼容自定义导航数量与最窄 320px 屏幕 */
+/* 图标标签 + 右下 60px 等高搜索圆钮动态等分，左右边距 16px、中间间距 10px 对称排布，兼容最窄 320px 屏幕 */
 :root {
-  --yk-m-tab-w: min(72px, calc((100vw - 32px - 48px - 10px - 8px) / var(--yk-m-tabs, 5)));
+  --yk-m-tab-w: min(72px, calc((100vw - 32px - 60px - 10px - 8px) / var(--yk-m-tabs, 5)));
 }
 .yk-tabbar-host .lg-tab-bar[data-icons] {
   --lg-tab-width: var(--yk-m-tab-w);
-  /* 52px 滑块 + 6px 垂直抬起膨胀 = 58px，稳居 60px 高的 TabBar 上下高光唇线内侧 1px，彻底杜绝上方边角溢出 */
-  --lg-lens-grow-x: 14px;
-  --lg-lens-grow-y: 6px;
+  /* 还原饱满圆润的液态水滴抬起弧度（上下优雅鼓出胶囊轨道约 4px），配合无负外边距坐标实现零重影 RGB 边缘色散折射 */
+  --lg-lens-grow-x: 24px;
+  --lg-lens-grow-y: 16px;
 }
 /* 标签字号提升至 12px 可读性底线 */
 .yk-tabbar-host .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) {
   font-size: 12px;
 }
-/* 保持选中标签面在彩色透镜层下方及收起裁切过程中清晰可读 */
-.yk-tabbar-host .lg-tab-bar:not([data-away]) .lg-tab[data-selected] > .lg-tab-face {
+/* 静止态保持选中标签面在透镜层下方清晰可读；拖动折射态（data-lensing）完全交由 .lg-tab-lensed 渲染边缘弯曲与色散 */
+.yk-tabbar-host .lg-tab-bar:not([data-away]):not([data-lensing]) .lg-tab[data-selected] > .lg-tab-face {
   color: var(--lg-tab-selected, var(--lg-foreground));
+}
+/* 强化水滴滑块抬起时的球面玻璃边缘折光唇线与立体景深，使中心清透无白雾、边缘折射轮廓鲜明 */
+html:not(.is-notion) .yk-tabbar-host .lg-tab-bar .lg-tab-rim {
+  box-shadow:
+    inset 0 1.25px 1.6px rgba(255, 255, 255, 0.82),
+    inset 0 -1px 1.6px rgba(255, 255, 255, 0.42),
+    inset 0 0 10px rgba(15, 28, 52, 0.07),
+    0 0 0 0.5px rgba(15, 28, 52, 0.085);
+}
+html:not(.is-notion)[data-theme="dark"] .yk-tabbar-host .lg-tab-bar .lg-tab-rim,
+html:not(.is-notion)[data-ink="light"] .yk-tabbar-host .lg-tab-bar .lg-tab-rim {
+  box-shadow:
+    inset 0 1.15px 1.5px rgba(255, 255, 255, 0.46),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.18),
+    inset 0 0 10px rgba(255, 255, 255, 0.07),
+    0 0 0 0.5px rgba(255, 255, 255, 0.12);
+}
+html:not(.is-notion) .yk-search-fab > .lg-glass {
+  --lg-blur: 1.1px;
+  --lg-glass: var(--lg-field-glass);
+  --lg-saturate: var(--lg-field-saturate);
+  --lg-gain: var(--lg-field-gain);
+  --lg-rim-shine: var(--lg-field-shine);
+}
+html:not(.is-notion):not([data-theme="dark"]) :is(.yk-tabbar-host .lg-tab-bar > .lg-tab-bar-glass, .yk-search-fab > .lg-glass, .yk-more-fab > .lg-glass) {
+  box-shadow:
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.52),
+    inset 0 -0.75px 1.2px rgba(255, 255, 255, 0.22),
+    0 0 0 0.5px rgba(15, 28, 52, 0.055),
+    0 10px 26px -5px rgba(15, 23, 42, 0.13);
 }
 
 /* ──── 手机端右上角液态玻璃收纳菜单（音乐 / 语言 / 天色三合一） ──── */
@@ -1005,10 +1038,10 @@ html:not(.is-notion) .yk-more-host[data-open="1"] .yk-more-popover.lg-glass {
   position: fixed;
   z-index: 40;
   right: 16px;
-  /* 与 60px 高的底部 TabBar 垂直中心严格对齐 */
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-  width: 48px;
-  height: 48px;
+  /* 与 60px 高（52px + 4px*2）的底部 TabBar 顶边、底边及 30px 圆角曲率 100% 严格等高对齐 */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   color: var(--lg-foreground, var(--ink));
   cursor: var(--yk-cur-pointer, pointer);
@@ -1017,12 +1050,12 @@ html:not(.is-notion) .yk-more-host[data-open="1"] .yk-more-popover.lg-glass {
 .yk-search-fab__icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 60px;
+  height: 60px;
 }
 .yk-search-fab__icon svg {
-  width: 22px;
-  height: 22px;
+  width: 25px;
+  height: 25px;
 }
 .yk-search-fab:focus-visible {
   outline: 2px solid var(--lg-fill, #0070ea);
@@ -1336,8 +1369,9 @@ html[data-lang="en"] .home-hero .lede {
   color: var(--ink);
 }
 .home-about-arrow {
-  font-size: 13.5px;
-  line-height: 1;
+  width: 14px;
+  height: 14px;
+  flex: none;
   opacity: 0.78;
   transition: transform 0.2s var(--ease-out);
 }
@@ -2724,39 +2758,69 @@ html[data-translating="1"] .yk-lang-glyph {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
   }
   .wrap { width: min(var(--wrap), calc(100% - 32px)); }
-  .home-hero {
-    padding-top: 6px;
+  /* 移动端首页在顶部辟出开阔的莫奈晴空、流云与日月舞台，避免文字贴顶遮挡太阳并降低首屏文字压迫感 */
+  body[data-page="home"] .sky .sun-wrap {
+    width: min(112px, 25vw);
   }
-  /* 手机首屏优先阅读体验：状态行避开右上角 42px 菜单钮，首屏直接展示欢迎词与最新文章 */
+  body[data-page="home"] .sky .moon-wrap {
+    width: min(102px, 22vw);
+  }
+  body[data-page="home"] .sky .cloud.c1 {
+    width: min(292px, 64vw);
+    --y: 12.5svh;
+  }
+  body[data-page="home"] .sky .cloud.c2 {
+    width: min(204px, 45vw);
+    --y: 5svh;
+  }
+  body[data-page="home"] .sky .cloud.c3 {
+    width: min(220px, 48vw);
+    --y: 31svh;
+    opacity: 0.32;
+  }
+  .home-hero {
+    padding-top: clamp(138px, 21svh, 184px);
+  }
   .hello-bar {
-    padding-right: 52px;
-    font-size: 13px;
+    padding-right: 0;
+    font-size: 13.5px;
   }
   .home-hero h1 {
-    font-size: 36px;
-    margin-top: 12px;
+    font-size: clamp(32px, 8.8vw, 36px);
+    line-height: 1.15;
+    margin-top: 14px;
   }
   .home-hero .lede {
-    margin-top: 14px;
+    margin-top: 16px;
     font-size: 15.5px;
-    line-height: 1.68;
+    line-height: 1.7;
   }
   .home-actions {
-    margin-top: 20px;
-    gap: 16px;
+    margin-top: 24px;
+    gap: 18px;
   }
   .home-board {
-    margin-top: 38px;
-    gap: 38px;
+    margin-top: clamp(60px, 9svh, 76px);
+    gap: 48px;
   }
   .editorial-link {
-    padding: 20px 0 22px;
+    padding: 23px 0 25px;
   }
   .editorial-title {
-    font-size: 22px;
+    font-size: 21px;
+    line-height: 1.34;
   }
   .editorial-excerpt {
-    font-size: 14.75px;
+    margin-top: 10px;
+    font-size: 14.5px;
+    line-height: 1.68;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .editorial-more {
+    margin-top: 14px;
   }
   .section { margin-top: 64px; }
   .feature { min-height: 210px; }

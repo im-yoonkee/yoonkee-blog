@@ -376,7 +376,7 @@ function mountIpPage() {
             <span class="ip-dl-main">${esc(rep.scaleType)}</span>
             ${
               rep.asnNum
-                ? `<a class="ip-ext" href="https://bgp.he.net/AS${rep.asnNum}" target="_blank" rel="noopener noreferrer">AS${rep.asnNum} 档案 ↗</a>`
+                ? `<a class="ip-ext" href="https://bgp.he.net/AS${rep.asnNum}" target="_blank" rel="noopener noreferrer">AS${rep.asnNum} 档案 ↗\uFE0E</a>`
                 : ""
             }
           </dd>

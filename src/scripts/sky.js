@@ -423,13 +423,15 @@
       var soft = tune(INK[text].soft, backs, text, 5.7);
       var faint = tune(INK[text].faint, backs, text, 4.58);
       var lumGap = Math.abs(luminance(ink.color) - luminance(faint.color));
-      var worst = Math.min(faint.worst, soft.worst * (4.58 / 5.7), ink.worst * (4.58 / 7.6));
+      var worst = Math.min(faint.worst, soft.worst, ink.worst);
+      var rank = Math.min(faint.worst, soft.worst * (4.58 / 5.7), ink.worst * (4.58 / 7.6));
       return {
         text: text,
         ink: ink.color,
         soft: soft.color,
         faint: faint.color,
         worst: worst,
+        rank: rank,
         faintWorst: faint.worst,
         inkWorst: ink.worst,
         lumGap: lumGap,
@@ -439,7 +441,7 @@
     if (lock) return score(lock);
     var dark = score("dark");
     var light = score("light");
-    return dark.worst >= light.worst ? dark : light;
+    return dark.rank >= light.rank ? dark : light;
   }
 
   function harden(frame, w, h, lock) {

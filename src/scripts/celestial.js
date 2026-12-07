@@ -11,11 +11,23 @@ export function mountCelestial() {
 
   let width = window.innerWidth;
   let height = window.innerHeight;
-  const cloudW = () => [
-    Math.min(396, width * 0.48),
-    Math.min(242, width * 0.34),
-    Math.min(264, width * 0.38),
+  const sunEl = root.querySelector(".sun-wrap");
+  const moonEl = root.querySelector(".moon-wrap");
+  const cloudEls = [
+    root.querySelector(".cloud.c1"),
+    root.querySelector(".cloud.c2"),
+    root.querySelector(".cloud.c3"),
   ];
+  let cachedCloudW = [0, 0, 0];
+  const measureCloudW = () => {
+    const fallbacks = [
+      Math.min(396, width * 0.48),
+      Math.min(242, width * 0.34),
+      Math.min(264, width * 0.38),
+    ];
+    cachedCloudW = cloudEls.map((el, idx) => (el && el.offsetWidth) || fallbacks[idx]);
+  };
+  measureCloudW();
 
   let lastMins = -1;
   let lastSizeKey = "";
@@ -25,18 +37,20 @@ export function mountCelestial() {
     const skyState = window.__sky?.state?.();
     const mins = skyState?.minutes ?? 720;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const widths = cloudW();
-    const sizeKey = `${width}x${height}`;
+    const pageKind = document.body?.dataset?.page || "";
+    const sizeKey = `${width}x${height}:${pageKind}`;
 
     if (force || mins !== lastMins || sizeKey !== lastSizeKey) {
+      if (sizeKey !== lastSizeKey) measureCloudW();
       lastMins = mins;
       lastSizeKey = sizeKey;
 
       const orb = skyState?.orbit || window.__SKY_ENGINE__?.orbit?.(mins);
       if (orb) {
-        const sunRadius = Math.min(132, width * 0.22) * 0.5;
-        const moonW = Math.min(120, width * 0.20);
-        const moonH = moonW * (295 / 270);
+        const sunW = (sunEl && sunEl.offsetWidth) || Math.min(132, width * 0.22);
+        const sunRadius = sunW * 0.5;
+        const moonW = (moonEl && moonEl.offsetWidth) || Math.min(120, width * 0.20);
+        const moonH = (moonEl && moonEl.offsetHeight) || moonW * (295 / 270);
 
         const sx = (orb.sunX / 100) * width - sunRadius;
         const sy = (orb.sunY / 100) * height - sunRadius;
@@ -65,8 +79,9 @@ export function mountCelestial() {
     const speeds = [56, 78, 44];
     const phases = [0.62, 0.18, 0.84];
     for (let i = 0; i < 3; i += 1) {
-      const span = width + widths[i] + 120;
-      const x = ((phases[i] + drift / speeds[i]) % 1) * span - widths[i];
+      const cw = cachedCloudW[i];
+      const span = width + cw + 120;
+      const x = ((phases[i] + drift / speeds[i]) % 1) * span - cw;
       root.style.setProperty(`--c${i + 1}`, `${x.toFixed(1)}px`);
     }
   };
@@ -97,6 +112,9 @@ export function mountCelestial() {
     place(performance.now(), true);
   });
   window.addEventListener("skychange", () => {
+    place(performance.now(), true);
+  });
+  document.addEventListener("astro:page-load", () => {
     place(performance.now(), true);
   });
   document.addEventListener("visibilitychange", () => {
