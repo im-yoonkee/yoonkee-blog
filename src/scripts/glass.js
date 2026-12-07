@@ -1,17 +1,16 @@
-/* 液态玻璃边缘折射、色散与镜面高光贴图模块
-   光学模型参照 glisse (MIT License, Copyright (c) 2026 Kelvin Zhang)
-   https://github.com/0kzh/glisse */
+/* 清透液态玻璃（Clear Liquid Glass）边缘折射、微色散与对角镜面高光贴图引擎
+   光学模型参照 iOS Clear Glass 与 glisse (MIT License, Copyright (c) 2026 Kelvin Zhang) */
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-// 仅 Chromium 内核支持将 SVG feDisplacementMap 用于实时 backdrop-filter
+
+// Chromium 内核支持将 SVG feDisplacementMap 直接用于实时 backdrop-filter
 export const canRefractBackdrop = () =>
   typeof CSS !== "undefined" &&
   CSS.supports("backdrop-filter", "blur(1px)") &&
   /Chrom(?:e|ium)\//.test(navigator.userAgent);
 
-// glisse 的面积阈值：超过 80000 平方像素的大面板只保留高光边与磨砂，不做逐像素折射以保帧率
-const MAX_REFRACT_AREA = 80000;
-const RIM_WIDTH = 1.22;
+const MAX_REFRACT_AREA = 500000;
+const RIM_WIDTH = 1.25;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -41,13 +40,13 @@ function roundedEdge(px, py, hw, hh, r, out) {
   }
 }
 
-// 参照 glisse 的斯涅尔定律（折射率 1.5）圆弧斜面折射采样曲线
+// 四次超椭圆凸面斜角斯涅尔折射（折射率 1.5）采样表：中心平坦 0 畸变，边缘强烈流体弯折
 function buildSnellProfile(bezelWidth, thickness) {
   const count = 128;
   const table = new Float32Array(count);
   let maxShift = 0;
   for (let i = 0; i < count; i += 1) {
-    const t = Math.max(0.002, i / (count - 1));
+    const t = Math.max(0.003, i / (count - 1));
     const surface = (1 - (1 - t) ** 4) ** 0.25;
     const inc = Math.atan((1 - t) ** 3 / surface ** 3);
     const ref = Math.asin(Math.sin(inc) / 1.5);
@@ -69,10 +68,10 @@ function getCanvas(w, h) {
 const rimCache = new Map();
 const lensCache = new Map();
 
-// 生成 iOS 26 风格的 1.22px 对角受光边缘镜面高光贴图
-export function buildRimUrl(width, height, radius, shine = 0.28) {
+// 生成 iOS Clear 风格对角受光边缘镜面高光唇线贴图（含整圈微透轮廓线）
+export function buildRimUrl(width, height, radius, shine = 0.56, edgeAlpha = 0.24) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const key = `${width}|${height}|${radius}|${shine}|${dpr}`;
+  const key = `${width}|${height}|${radius}|${shine}|${edgeAlpha}|${dpr}`;
   if (rimCache.has(key)) return rimCache.get(key);
 
   const cols = Math.max(2, Math.round(width * dpr));
@@ -105,10 +104,11 @@ export function buildRimUrl(width, height, radius, shine = 0.28) {
 
       const facing = Math.abs(edge.nx + edge.ny);
       const along = Math.max(0, depth) / (RIM_WIDTH * Math.sqrt(Math.max(1, facing)));
-      if (along >= 1) continue;
-
       const cover = clamp((depth + halfPx) * dpr, 0, 1);
-      const alpha = shine * Math.min(1, facing) ** 1.5 * (1 - along ** 1.5) * cover;
+      const lined = clamp((Math.min(0.55, depth + halfPx) - Math.max(0, depth - halfPx)) * dpr, 0, 1);
+      const light = along < 1 ? shine * Math.min(1, facing) ** 1.45 * (1 - along ** 1.5) * cover : 0;
+      const line = edgeAlpha * lined * (1 - light);
+      const alpha = light + line;
       if (alpha <= 0.002) continue;
 
       const idx = (r * cols + c) * 4;
@@ -125,17 +125,18 @@ export function buildRimUrl(width, height, radius, shine = 0.28) {
   return url;
 }
 
-// 生成斜面位移贴图与高光圈贴图（供静态玻璃面板及抬起透镜共用）
+// 生成圆角曲面斜角位移贴图（中心严格归中 128 零偏移，边缘饱满折射）
 function buildRefractMaps(width, height, radius, isLens = false) {
-  const dpr = isLens ? Math.min(window.devicePixelRatio || 1, 2) : 0.75;
-  const cols = Math.max(8, Math.round(width * dpr));
-  const rows = Math.max(8, Math.round(height * dpr));
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const cols = Math.max(12, Math.round(width * dpr));
+  const rows = Math.max(12, Math.round(height * dpr));
+  const shortSide = Math.min(width, height);
   const bezel = isLens
-    ? clamp(Math.min(width, height) * 0.16, 5, 13)
-    : clamp(Math.min(width, height) * 0.28, 8, 28);
+    ? clamp(shortSide * 0.24, 6, 18)
+    : clamp(shortSide * 0.38, 10, 38);
   const thickness = isLens
-    ? clamp(Math.min(width, height) * 0.24, 10, 26)
-    : clamp(Math.min(width, height) * 0.32, 12, 32);
+    ? clamp(shortSide * 0.3, 10, 28)
+    : clamp(shortSide * 0.42, 14, 40);
 
   const { table, maxShift } = buildSnellProfile(bezel, thickness);
   const cvs = getCanvas(cols, rows);
@@ -146,6 +147,7 @@ function buildRefractMaps(width, height, radius, isLens = false) {
   const hw = width / 2;
   const hh = height / 2;
   const corner = clamp(radius, 0, Math.min(hw, hh));
+  const round = clamp(Math.max(corner, bezel), 0, Math.min(hw, hh));
   const edge = { dist: 0, nx: 0, ny: 0 };
 
   for (let r = 0; r < rows; r += 1) {
@@ -154,20 +156,42 @@ function buildRefractMaps(width, height, radius, isLens = false) {
       const px = ((c + 0.5) / cols) * width - hw;
       roundedEdge(px, py, hw, hh, corner, edge);
       const depth = -edge.dist;
-      let shift = 0;
-      if (depth >= 0 && depth < bezel) {
-        const pos = (depth / bezel) * (table.length - 1);
-        const lo = Math.floor(pos);
-        const a = table[lo];
-        const b = table[Math.min(lo + 1, table.length - 1)];
-        shift = a + (b - a) * (pos - lo);
-      }
-      // 折射使边缘向内拉取中心侧像素
-      const pullX = -edge.nx * (shift / maxShift);
-      const pullY = -edge.ny * (shift / maxShift);
       const idx = (r * cols + c) * 4;
-      field.data[idx] = Math.round(clamp(127.5 + pullX * 127.5, 0, 255));
-      field.data[idx + 1] = Math.round(clamp(127.5 + pullY * 127.5, 0, 255));
+
+      if (depth <= 0 || depth >= bezel) {
+        field.data[idx] = 128;
+        field.data[idx + 1] = 128;
+        field.data[idx + 2] = 128;
+        field.data[idx + 3] = 255;
+        continue;
+      }
+
+      const pos = (depth / bezel) * (table.length - 1);
+      const lo = Math.floor(pos);
+      const a = table[lo];
+      const b = table[Math.min(lo + 1, table.length - 1)];
+      const shift = a + (b - a) * (pos - lo);
+
+      // 使用圆润内法线方向使胶囊与圆角矩形拐角折射平滑连续
+      let nx = 0;
+      let ny = 0;
+      const qx = Math.abs(px) - hw + round;
+      const qy = Math.abs(py) - hh + round;
+      if (qx > 0 && qy > 0) {
+        const len = Math.hypot(qx, qy);
+        nx = (qx / len) * (px < 0 ? -1 : 1);
+        ny = (qy / len) * (py < 0 ? -1 : 1);
+      } else if (qx > qy) {
+        nx = px < 0 ? -1 : 1;
+      } else {
+        ny = py < 0 ? -1 : 1;
+      }
+
+      const ratio = shift / maxShift;
+      const pullX = -nx * ratio;
+      const pullY = -ny * ratio;
+      field.data[idx] = Math.round(clamp(128 + pullX * 127, 0, 255));
+      field.data[idx + 1] = Math.round(clamp(128 + pullY * 127, 0, 255));
       field.data[idx + 2] = 128;
       field.data[idx + 3] = 255;
     }
@@ -176,14 +200,19 @@ function buildRefractMaps(width, height, radius, isLens = false) {
   ctx.putImageData(field, 0, 0);
   return {
     mapUrl: cvs.toDataURL(),
-    scale: maxShift * (isLens ? 1.85 : 1.55),
+    scale: maxShift * (isLens ? 1.75 : 1.85),
   };
 }
 
 let svgDefsHost = null;
 function ensureSvgHost() {
-  if (svgDefsHost && svgDefsHost.isConnected) return svgDefsHost;
+  const existing = document.getElementById("lg-refract-defs");
+  if (existing) {
+    svgDefsHost = existing;
+    return svgDefsHost;
+  }
   svgDefsHost = document.createElementNS(SVG_NS, "svg");
+  svgDefsHost.id = "lg-refract-defs";
   svgDefsHost.setAttribute("aria-hidden", "true");
   svgDefsHost.setAttribute("width", "0");
   svgDefsHost.setAttribute("height", "0");
@@ -198,18 +227,19 @@ function svgNode(tag, attrs) {
   return el;
 }
 
-// 创建带红绿蓝三通道微色散（1.035 / 1.0 / 0.965）的 SVG 位移折射滤镜
+// 创建带红绿蓝三通道微色散的 SVG 位移折射滤镜
 export function ensureRefractFilter(width, height, radius, isLens = false) {
   const w = Math.max(24, Math.round(width));
   const h = Math.max(20, Math.round(height));
   const r = Math.round(clamp(radius, 0, Math.min(w, h) / 2));
-  const key = `${w}x${h}r${r}|${isLens ? "lens" : "pane"}`;
-  if (lensCache.has(key)) return lensCache.get(key);
+  const key = `${w}x${h}r${r}|${isLens ? "lens" : "clear"}`;
+  const cached = lensCache.get(key);
+  if (cached && document.getElementById(cached.id)) return cached.url;
 
   const built = buildRefractMaps(w, h, r, isLens);
   if (!built) return "";
 
-  const id = `lg-rf-${lensCache.size}`;
+  const id = cached?.id || `lg-rf-${lensCache.size}`;
   const filter = svgNode("filter", {
     id,
     x: 0,
@@ -233,11 +263,11 @@ export function ensureRefractFilter(width, height, radius, isLens = false) {
     }),
   );
 
-  // 参照 glisse 三通道色散比例：红光偏移略大于蓝光
+  // 克制高级的水晶微色散比例（消除大面积彩虹裂边，保留边缘晶透冷暖光泽）
   const rays = [
-    ["r", 1.045, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"],
+    ["r", 1.03, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"],
     ["g", 1.0, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"],
-    ["b", 0.955, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"],
+    ["b", 0.97, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"],
   ];
 
   rays.forEach(([ch, factor, matrix]) => {
@@ -266,31 +296,23 @@ export function ensureRefractFilter(width, height, radius, isLens = false) {
 
   ensureSvgHost().append(filter);
   const url = `url("#${id}")`;
-  lensCache.set(key, url);
+  lensCache.set(key, { id, url });
   return url;
 }
 
-// 为页面上标注 [data-liquid] 的玻璃表面挂载边缘高光与实时背景折射
+// 为页面上标注 [data-liquid] 的清透液态玻璃表面（如左下角三态音乐胶囊、视频播放圆钮）挂载镜面高光与实时边缘折射
 export function mountGlass(root = document) {
   const nodes = [...root.querySelectorAll("[data-liquid]")];
   if (!nodes.length) return () => {};
 
   const refractOk = canRefractBackdrop();
+  const settleTimers = new WeakMap();
 
-  const fitNode = (el) => {
-    const box = el.getBoundingClientRect();
-    const w = Math.round(box.width);
-    const h = Math.round(box.height);
-    if (w < 16 || h < 16) return;
-    const r = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 24, Math.min(w, h) / 2);
-    const darkInk = document.documentElement.dataset.ink !== "light";
-    const rim = buildRimUrl(w, h, r, darkInk ? 0.34 : 0.18);
-    if (rim) el.style.setProperty("--lg-rim", rim);
-
+  const applyFilter = (el, w, h, r) => {
     if (refractOk && w * h <= MAX_REFRACT_AREA) {
       const filterUrl = ensureRefractFilter(w, h, r, false);
       if (filterUrl) {
-        el.style.setProperty("--lg-filter", filterUrl);
+        el.style.setProperty("--lg-filter", `${filterUrl} var(--lg-finish)`);
         el.classList.add("liquid-refract");
         return;
       }
@@ -299,14 +321,54 @@ export function mountGlass(root = document) {
     el.classList.remove("liquid-refract");
   };
 
-  const paintAll = () => nodes.forEach(fitNode);
+  const fitNode = (el, immediate = false) => {
+    const box = el.getBoundingClientRect();
+    const w = Math.round(box.width);
+    const h = Math.round(box.height);
+    if (w < 16 || h < 16) return;
+    const r = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 24, Math.min(w, h) / 2);
+    const isNight =
+      document.documentElement.dataset.theme === "dark" ||
+      document.documentElement.dataset.ink === "light";
+    const rim = buildRimUrl(w, h, r, isNight ? 0.52 : 0.62, isNight ? 0.22 : 0.34);
+    if (rim) el.style.setProperty("--lg-rim", rim);
+
+    const prevW = Number(el.dataset.lgW || 0);
+    const prevH = Number(el.dataset.lgH || 0);
+    if (immediate || !prevW || (Math.abs(prevW - w) <= 1 && Math.abs(prevH - h) <= 1)) {
+      el.dataset.lgW = String(w);
+      el.dataset.lgH = String(h);
+      applyFilter(el, w, h, r);
+      return;
+    }
+
+    // 尺寸伸缩过渡期间（如音乐胶囊展开/收起）暂时移除旧尺寸滤镜避免拉伸错位，静止 140ms 后拟合并挂载新折射透镜
+    el.style.removeProperty("--lg-filter");
+    window.clearTimeout(settleTimers.get(el));
+    settleTimers.set(
+      el,
+      window.setTimeout(() => {
+        const cur = el.getBoundingClientRect();
+        const cw = Math.round(cur.width);
+        const ch = Math.round(cur.height);
+        if (cw < 16 || ch < 16) return;
+        const cr = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 24, Math.min(cw, ch) / 2);
+        el.dataset.lgW = String(cw);
+        el.dataset.lgH = String(ch);
+        applyFilter(el, cw, ch, cr);
+      }, 80),
+    );
+  };
+
+  const paintAll = () => nodes.forEach((el) => fitNode(el, true));
   paintAll();
 
-  const observer = typeof ResizeObserver !== "undefined"
-    ? new ResizeObserver((entries) => {
-        entries.forEach((entry) => fitNode(entry.target));
-      })
-    : null;
+  const observer =
+    typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver((entries) => {
+          entries.forEach((entry) => fitNode(entry.target, false));
+        })
+      : null;
   nodes.forEach((el) => observer?.observe(el));
 
   let timer = 0;
@@ -314,32 +376,16 @@ export function mountGlass(root = document) {
     window.clearTimeout(timer);
     timer = window.setTimeout(paintAll, 150);
   };
-  const onInk = () => paintAll();
   window.addEventListener("resize", onResize);
-  window.addEventListener("inkchange", onInk);
+  window.addEventListener("inkchange", paintAll);
+  window.addEventListener("skychange", paintAll);
 
   return () => {
     observer?.disconnect();
+    nodes.forEach((el) => window.clearTimeout(settleTimers.get(el)));
     window.removeEventListener("resize", onResize);
-    window.removeEventListener("inkchange", onInk);
+    window.removeEventListener("inkchange", paintAll);
+    window.removeEventListener("skychange", paintAll);
     window.clearTimeout(timer);
   };
-}
-
-export function trackLight(el, signal) {
-  let frame = 0;
-  el.addEventListener(
-    "pointermove",
-    (event) => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const box = el.getBoundingClientRect();
-        if (!box.width || !box.height) return;
-        el.style.setProperty("--lg-x", `${((event.clientX - box.left) / box.width) * 100}%`);
-        el.style.setProperty("--lg-y", `${((event.clientY - box.top) / box.height) * 100}%`);
-      });
-    },
-    { signal },
-  );
 }

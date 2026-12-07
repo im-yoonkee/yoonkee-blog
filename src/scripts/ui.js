@@ -1,6 +1,7 @@
 import { mountCelestial } from "./celestial.js";
 import { setupUnfurl } from "./unfurl.js";
 import { mountBgmPlayer } from "./bgm.js";
+import { mountGlass } from "./glass.js";
 import { KEY_EN_MAP, PHRASE_EN_MAP, TERM_EN_MAP, getSavedLang } from "../lib/i18n";
 import { mountAutoTranslateObserver, syncAutoPageTranslation } from "../lib/auto-translate";
 
@@ -530,7 +531,11 @@ let stopUi = () => {};
 function bootUi() {
   stopUi();
   const controller = new AbortController();
-  stopUi = () => controller.abort();
+  let unmountGlass = () => {};
+  stopUi = () => {
+    controller.abort();
+    unmountGlass();
+  };
   const { signal } = controller;
   const cleanPath = window.location.pathname.replace(/\/$/, "") || "/";
   document.body.dataset.page = cleanPath === "/" ? "home" : cleanPath.startsWith("/posts/") ? "post" : "inner";
@@ -547,6 +552,7 @@ function bootUi() {
   setupGiscus(signal);
   mountCelestial();
   mountBgmPlayer();
+  unmountGlass = mountGlass();
 }
 
 bootUi();

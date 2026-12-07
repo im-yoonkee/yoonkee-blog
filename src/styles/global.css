@@ -161,12 +161,12 @@
   --paper-strong: rgba(240, 238, 233, 0.93);
   --stroke: rgba(28, 25, 22, 0.085);
   --stroke-strong: rgba(28, 25, 22, 0.145);
-  --nav-pill: rgba(245, 244, 240, 0.88);
-  --nav-bg: rgba(240, 239, 235, 0.56);
-  --yk-glass-fill: rgba(240, 239, 235, 0.54);
-  --yk-glass-fill-on: rgba(245, 244, 240, 0.66);
-  --yk-rim-top: rgba(255, 255, 255, 0.44);
-  --yk-rim-bot: rgba(255, 255, 255, 0.14);
+  --nav-pill: rgba(255, 255, 255, 0.34);
+  --nav-bg: rgba(255, 255, 255, 0.12);
+  --yk-glass-fill: rgba(255, 255, 255, 0.12);
+  --yk-glass-fill-on: rgba(255, 255, 255, 0.24);
+  --yk-rim-top: rgba(255, 255, 255, 0.72);
+  --yk-rim-bot: rgba(255, 255, 255, 0.26);
   --shadow: 0 2px 12px rgba(28, 25, 22, 0.05);
   --radius: 24px;
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
@@ -199,24 +199,124 @@ html[data-ink="light"] {
   --paper-strong: rgba(22, 24, 38, 0.9);
   --stroke: rgba(255, 255, 255, 0.1);
   --stroke-strong: rgba(255, 255, 255, 0.16);
-  --nav-pill: rgba(255, 255, 255, 0.18);
-  --nav-bg: rgba(28, 28, 32, 0.52);
-  --yk-glass-fill: rgba(28, 28, 30, 0.48);
-  --yk-glass-fill-on: rgba(58, 58, 60, 0.55);
-  --yk-rim-top: rgba(255, 255, 255, 0.25);
-  --yk-rim-bot: rgba(255, 255, 255, 0.06);
+  --nav-pill: rgba(255, 255, 255, 0.12);
+  --nav-bg: rgba(255, 255, 255, 0.05);
+  --yk-glass-fill: rgba(255, 255, 255, 0.05);
+  --yk-glass-fill-on: rgba(255, 255, 255, 0.13);
+  --yk-rim-top: rgba(255, 255, 255, 0.44);
+  --yk-rim-bot: rgba(255, 255, 255, 0.14);
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
   color-scheme: dark;
 }
 
-/* 覆盖 Glisse 可读性语义色：日间选中蓝加深至 #0070ea 保障浅玻璃 4.5:1 对比度 */
+/* ──── 全站 iOS Clear Liquid Glass 光学令牌体系（中心清澈见底 + 边缘强曲面折射与对角镜面唇线） ──── */
 html:not(.is-notion):not([data-theme="dark"]) {
-  --lg-fill: #0070ea;
-  --lg-muted: rgba(60, 60, 67, 0.86);
+  --lg-fill: #006be6;
+  --lg-muted: rgba(28, 28, 34, 0.78);
+  --lg-glass: rgba(255, 255, 255, 0.13);
+  --lg-glass-active: rgba(255, 255, 255, 0.25);
+  --lg-glass-clear: rgba(255, 255, 255, 0.11);
+  --lg-glass-clear-active: rgba(255, 255, 255, 0.24);
+  --lg-field-glass: rgba(255, 255, 255, 0.12);
+  --lg-field-glass-active: rgba(255, 255, 255, 0.24);
+  --lg-field-saturate: 1.65;
+  --lg-field-gain: 1.04;
+  --lg-saturate: 1.6;
+  --lg-gain: 1.03;
+  --lg-edge: rgba(255, 255, 255, 0.46);
+  --lg-field-outline: rgba(255, 255, 255, 0.42);
+  --lg-field-shade: rgba(15, 23, 42, 0.06);
+  --lg-field-inner: rgba(255, 255, 255, 0.14);
+  --lg-rim-shine: 0.68;
+  --lg-field-shine: 0.68;
+  --lg-drop: rgba(15, 23, 42, 0.1);
+  --lg-shadow: rgba(15, 23, 42, 0.14);
+  --lg-selection: rgba(255, 255, 255, 0.34);
+  --lg-tab-selection: rgba(255, 255, 255, 0.32);
+  --lg-tab-well: transparent;
+  --lg-segment-track: rgba(255, 255, 255, 0.04);
+  --lg-segment-thumb: rgba(255, 255, 255, 0.42);
+  --lg-within: rgba(255, 255, 255, 0.2);
+  --lg-within-active: rgba(255, 255, 255, 0.32);
+  --yk-clear-bezel-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.68),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.28),
+    inset 0 0 10px rgba(255, 255, 255, 0.14),
+    0 8px 24px -5px rgba(15, 23, 42, 0.12);
+  --yk-clear-pill-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    inset 0 -0.5px 1px rgba(255, 255, 255, 0.34),
+    0 2px 8px rgba(15, 23, 42, 0.07);
+  --yk-clear-text-guard: 0 0.5px 6px rgba(255, 255, 255, 0.58);
+  --yk-clear-icon-guard: drop-shadow(0 0.5px 3px rgba(255, 255, 255, 0.45));
 }
 html:not(.is-notion)[data-theme="dark"] {
-  --lg-fill: #0a84ff;
-  --lg-muted: rgba(235, 235, 245, 0.65);
+  --lg-fill: #47a3ff;
+  --lg-muted: rgba(235, 240, 252, 0.72);
+  --lg-glass: rgba(14, 22, 38, 0.15);
+  --lg-glass-active: rgba(255, 255, 255, 0.14);
+  --lg-glass-clear: rgba(255, 255, 255, 0.05);
+  --lg-glass-clear-active: rgba(255, 255, 255, 0.14);
+  --lg-field-glass: rgba(255, 255, 255, 0.05);
+  --lg-field-glass-active: rgba(255, 255, 255, 0.13);
+  --lg-field-saturate: 1.65;
+  --lg-field-gain: 1.06;
+  --lg-saturate: 1.6;
+  --lg-gain: 1.05;
+  --lg-edge: rgba(255, 255, 255, 0.26);
+  --lg-field-outline: rgba(255, 255, 255, 0.22);
+  --lg-field-shade: rgba(0, 0, 0, 0.22);
+  --lg-field-inner: rgba(185, 215, 255, 0.06);
+  --lg-rim-shine: 0.58;
+  --lg-field-shine: 0.58;
+  --lg-drop: rgba(0, 0, 0, 0.32);
+  --lg-shadow: rgba(0, 0, 0, 0.46);
+  --lg-selection: rgba(255, 255, 255, 0.12);
+  --lg-tab-selection: rgba(255, 255, 255, 0.11);
+  --lg-tab-well: transparent;
+  --lg-segment-track: transparent;
+  --lg-segment-thumb: rgba(255, 255, 255, 0.13);
+  --lg-within: rgba(255, 255, 255, 0.08);
+  --lg-within-active: rgba(255, 255, 255, 0.15);
+  --yk-clear-bezel-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
+    inset 0 0 12px rgba(180, 215, 255, 0.07),
+    0 10px 28px -4px rgba(0, 0, 0, 0.42);
+  --yk-clear-pill-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.36),
+    inset 0 -0.5px 1px rgba(255, 255, 255, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.22);
+  --yk-clear-text-guard: 0 1px 7px rgba(4, 8, 20, 0.58);
+  --yk-clear-icon-guard: drop-shadow(0 1px 4px rgba(4, 8, 20, 0.5));
+}
+
+/* 统一激活 Glisse 全组件 Clear 级超低中心模糊、丝滑圆角斜面透镜折射与四角立体镜面唇线（排除动态抬起透镜 .lg-tab-lens） */
+html:not(.is-notion) .lg-glass:not(.lg-tab-lens) {
+  --lg-blur: 1.1px;
+  --lg-glass-bend: 2.25;
+  --lg-glass-dispersion: 0.28;
+  --lg-rim-lit: corner;
+}
+html:not(.is-notion) :is(.lg-tab-bar, .lg-segmented) > .lg-tab-bar-glass,
+html:not(.is-notion) :is(.lg-button:not([data-variant="filled"]), .lg-input, .lg-toolbar-group).lg-glass {
+  --lg-rim-lit: corner;
+  box-shadow: var(--yk-clear-bezel-shadow);
+}
+html:not(.is-notion) .lg-glass:not(.lg-tab-lens):not(.lg-sheet-panel)[data-rim] {
+  box-shadow: var(--yk-clear-bezel-shadow);
+}
+/* 选中滑块胶囊升级为晶透水滴透镜而非死白/死黑灰块 */
+html:not(.is-notion) .lg-segmented-thumb,
+html:not(.is-notion) .lg-tab-bar .lg-tab-lens::before {
+  box-shadow: var(--yk-clear-pill-shadow);
+}
+/* 清透玻璃表层文字与图标微距对比衬影，确保在清晰背景文字上方依然锐利可读 */
+html:not(.is-notion) :is(.lg-tab, .lg-tab-copy, .yk-toolbar-brand) {
+  text-shadow: var(--yk-clear-text-guard);
+}
+html:not(.is-notion) :is(.lg-tab-icon > svg, .lg-toolbar-item > svg, .yk-more-fab__icon svg, .yk-search-fab__icon svg) {
+  filter: var(--yk-clear-icon-guard);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -459,7 +559,15 @@ body { overflow-x: clip; min-height: 100dvh; }
 .yk-tabbar-host:empty {
   display: none;
 }
+.yk-toolbar-brand-glass.lg-glass {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 22px;
+}
 .yk-toolbar-brand {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -468,10 +576,10 @@ body { overflow-x: clip; min-height: 100dvh; }
   background: transparent;
   color: inherit;
   font-family: var(--sans);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 650;
   letter-spacing: -0.025em;
-  padding: 0 12px 0 9px;
+  padding: 0 15px 0 13px;
   height: 44px;
   border-radius: 22px;
   cursor: var(--yk-cur-pointer, pointer);
@@ -480,16 +588,14 @@ body { overflow-x: clip; min-height: 100dvh; }
 .yk-toolbar-cloud {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   flex: none;
 }
 .yk-toolbar-cloud svg {
-  width: 21px;
-  height: 21px;
-}
-.yk-toolbar-brand:hover {
-  background: var(--lg-hover, rgba(120, 120, 128, 0.08));
+  width: 20px;
+  height: 20px;
+  filter: var(--yk-clear-icon-guard);
 }
 /* 桌面端顶栏升级为 44px 黄金比例（默认 32px/13px 源自手机小分段控件，在 1120px 页面上偏秀气） */
 .yk-toolbar-host .lg-segmented {
@@ -544,11 +650,6 @@ body { overflow-x: clip; min-height: 100dvh; }
 .yk-tabbar-host .lg-tab-bar:not([data-away]) .lg-tab[data-selected] > .lg-tab-face {
   color: var(--lg-tab-selected, var(--lg-foreground));
 }
-/* 统一电脑端 Chrome 与手机端 Safari 下 TabBar 底板磨砂与色彩增艳，保留 .lg-tab-lens 独立水滴折射 */
-.yk-tabbar-host .lg-tab-bar > .lg-tab-bar-glass {
-  -webkit-backdrop-filter: blur(18px) saturate(1.8) !important;
-  backdrop-filter: blur(18px) saturate(1.8) !important;
-}
 
 /* ──── 手机端右上角液态玻璃收纳菜单（音乐 / 语言 / 天色三合一） ──── */
 .yk-more-host {
@@ -580,13 +681,6 @@ body { overflow-x: clip; min-height: 100dvh; }
   cursor: var(--yk-cur-pointer, pointer);
   -webkit-tap-highlight-color: transparent;
   display: block;
-}
-:is(.yk-more-fab, .yk-search-fab) .lg-glass {
-  -webkit-backdrop-filter: blur(18px) saturate(1.8) !important;
-  backdrop-filter: blur(18px) saturate(1.8) !important;
-}
-:is(.yk-more-fab, .yk-search-fab) .lg-drawn {
-  display: none !important;
 }
 .yk-more-fab__icon {
   display: grid;
@@ -627,20 +721,23 @@ body { overflow-x: clip; min-height: 100dvh; }
   50% { height: 13px; }
 }
 
-.yk-more-popover {
+html:not(.is-notion) .yk-more-host .yk-more-popover.lg-glass {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
   width: min(252px, calc(100vw - 32px));
   padding: 8px;
   border-radius: 22px;
-  border: 1px solid var(--stroke-strong);
-  background-color: color-mix(in srgb, var(--paper-strong) 88%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  backdrop-filter: blur(24px) saturate(1.8);
+  --lg-blur: 3.2px;
+  --lg-glass: rgba(255, 255, 255, 0.22);
+  --lg-glass-bend: 1.95;
+  --lg-glass-dispersion: 0.24;
+  --lg-rim-lit: corner;
   box-shadow:
-    inset 0 0.5px 0 var(--yk-rim-top),
-    0 16px 38px rgba(12, 14, 24, 0.16);
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.68),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.26),
+    inset 0 0 12px rgba(255, 255, 255, 0.14),
+    0 16px 38px rgba(12, 16, 28, 0.16);
   transform-origin: top right;
   opacity: 0;
   transform: translateY(-6px) scale(0.92);
@@ -651,14 +748,16 @@ body { overflow-x: clip; min-height: 100dvh; }
     transform 0.32s var(--spring-out),
     visibility 0.2s;
 }
-html[data-ink="light"] .yk-more-popover {
-  background-color: rgba(24, 26, 40, 0.9);
-  border-color: rgba(255, 255, 255, 0.14);
+html:not(.is-notion)[data-theme="dark"] .yk-more-host .yk-more-popover.lg-glass,
+html:not(.is-notion)[data-ink="light"] .yk-more-host .yk-more-popover.lg-glass {
+  --lg-glass: rgba(12, 18, 34, 0.26);
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
-    0 18px 42px rgba(0, 0, 0, 0.44);
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
+    inset 0 0 14px rgba(180, 215, 255, 0.08),
+    0 18px 42px rgba(0, 0, 0, 0.46);
 }
-.yk-more-host[data-open="1"] .yk-more-popover {
+html:not(.is-notion) .yk-more-host[data-open="1"] .yk-more-popover.lg-glass {
   opacity: 1;
   transform: translateY(0) scale(1);
   visibility: visible;
@@ -1530,19 +1629,27 @@ html[data-lang="en"] .home-hero .lede {
   margin: -27px 0 0 -27px;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.68);
-  color: #1c1916;
-  -webkit-backdrop-filter: blur(12px) saturate(1.6);
-  backdrop-filter: blur(12px) saturate(1.6);
+  --lg-blur: 0.8px;
+  --lg-gain: 1.06;
+  --lg-saturate: 1.65;
+  --lg-finish: brightness(var(--lg-gain, 1.06)) saturate(var(--lg-saturate, 1.65));
+  background-color: rgba(255, 255, 255, 0.22);
+  background-image: var(--lg-rim, none);
+  background-size: 100% 100%;
+  color: #ffffff;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.22));
+  -webkit-backdrop-filter: blur(var(--lg-blur, 0.8px)) var(--lg-filter, var(--lg-finish));
+  backdrop-filter: blur(var(--lg-blur, 0.8px)) var(--lg-filter, var(--lg-finish));
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.72),
-    0 2px 10px rgba(0, 0, 0, 0.14);
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.72),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.28),
+    inset 0 0 10px rgba(255, 255, 255, 0.16);
   display: grid;
   place-items: center;
   transition: transform var(--dur-base) var(--spring-out), background-color 0.18s var(--ease-out);
 }
 .play:hover {
-  background: rgba(255, 255, 255, 0.82);
+  background-color: rgba(255, 255, 255, 0.34);
 }
 .play:active {
   transform: scale(1.04);
@@ -2613,32 +2720,35 @@ html[data-translating="1"] .yk-lang-glyph {
   }
 }
 
-/* ──── 功能层 Regular Glass（仅用于天色弹窗、搜索浮层、迷你播放器；无反光光污染） ──── */
+/* ──── 功能层 Clear Liquid Glass（迷你播放器与标记 [data-liquid] 的独立水滴表面） ──── */
 .liquid {
   position: relative;
+  --lg-blur: 0.8px;
+  --lg-gain: 1.04;
+  --lg-saturate: 1.65;
+  --lg-finish: brightness(var(--lg-gain, 1.04)) saturate(var(--lg-saturate, 1.65));
   background-color: var(--yk-glass-fill);
-  -webkit-backdrop-filter: blur(12px) saturate(1.6);
-  backdrop-filter: blur(12px) saturate(1.6);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.6),
-    0 8px 24px rgba(0, 0, 0, 0.08);
+  background-image: var(--lg-rim, none);
+  background-size: 100% 100%;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 0.8px)) var(--lg-filter, var(--lg-finish));
+  backdrop-filter: blur(var(--lg-blur, 0.8px)) var(--lg-filter, var(--lg-finish));
+  box-shadow: var(--yk-clear-bezel-shadow);
   transition:
     background-color var(--dur-base) var(--spring-out),
     transform var(--dur-base) var(--spring-out);
 }
 html[data-ink="light"] .liquid {
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.25),
-    0 10px 28px rgba(0, 0, 0, 0.28);
+  --lg-gain: 1.06;
+  box-shadow: var(--yk-clear-bezel-shadow);
 }
-/* 单道 0.5px 顶亮底暗精细玻璃唇线（无外发光、无跟随指针高光） */
-.liquid::after {
+/* 未挂载 Canvas 对角贴图时的纯 CSS 0.5px 顶亮底柔玻璃唇线兜底 */
+.liquid:not([style*="--lg-rim"])::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   padding: 0.5px;
-  background: linear-gradient(to bottom, var(--yk-rim-top), var(--yk-rim-bot));
+  background: linear-gradient(135deg, var(--yk-rim-top), rgba(255, 255, 255, 0.12) 50%, var(--yk-rim-bot));
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -2650,24 +2760,12 @@ html[data-ink="light"] .liquid {
   pointer-events: none;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .liquid,
-  .play,
-  .yk-edge {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-  .liquid {
-    background-color: var(--paper-strong) !important;
-  }
-  .liquid::after {
-    display: none;
-  }
-}
 @media (prefers-contrast: more) {
   .liquid {
     border: 1px solid var(--stroke-strong);
     background-color: var(--paper-strong) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
   .liquid::after {
     display: none;

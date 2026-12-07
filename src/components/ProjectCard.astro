@@ -31,8 +31,9 @@ const useRepoCard = project.isGithub && !project.video;
         {
           project.video && (
             <button
-              class="play"
+              class="play liquid"
               type="button"
+              data-liquid
               data-play={project.video}
               data-poster={project.poster}
               aria-label={`播放 ${project.name} 的演示`}

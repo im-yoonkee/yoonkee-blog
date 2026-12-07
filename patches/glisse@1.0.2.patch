@@ -1,5 +1,5 @@
 diff --git a/dist/index.cjs b/dist/index.cjs
-index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..c0927f243b9a258788cab5930bed0b03f58f9d44 100644
+index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..94fd68f83e0bfcbe84cd6b7a67f91d112806bcb4 100644
 --- a/dist/index.cjs
 +++ b/dist/index.cjs
 @@ -17,7 +17,7 @@ function insertStyles(css) {
@@ -82,6 +82,48 @@ index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..c0927f243b9a258788cab5930bed0b03
  		const on = stage$1();
  		if (on && from && !from.texture && media instanceof HTMLImageElement) refresh(on, from, frames$1);
  	});
+@@ -2934,11 +2935,11 @@ function createDrawnLens(glass, content, options) {
+ }
+ // src/internal/refraction.ts
+ const GLASS = {
+-	strength: 2,
++	strength: 2.25,
+ 	strengthProperty: "--lg-glass-bend",
+-	dispersion: .6,
++	dispersion: .28,
+ 	dispersionProperty: "--lg-glass-dispersion",
+-	depth: .3,
++	depth: .36,
+ 	maxDepth: 36,
+ 	dome: 0,
+ 	splay: 1,
+@@ -3252,7 +3253,7 @@ function refitting(element, fit, properties, sized, resized, patient = false, ea
+ 			spent = 0;
+ 		}
+ 		const opening = !fitted && arriving(element);
+-		if (!fitted && (early || !opening && spent < SPARE) && onScreen(element)) {
++		if (!fitted && (early || !opening && spent < SPARE && onScreen(element))) {
+ 			cancel = void 0;
+ 			fitted = true;
+ 			fit();
+@@ -3600,7 +3601,7 @@ function bend(element, source) {
+ 		}
+ 	};
+ }
+-const VAST = 8e4;
++const VAST = 5e5;
+ /**
+ * Bends what's behind the element. Content marked `data-glisse-backdrop`
+ * behind it is bent in every browser: filtered with the glass's lens placed
+@@ -3675,7 +3676,7 @@ function useRefraction(ref, selection = false, bendsBackdrop = true) {
+ 				element.style.removeProperty("--lg-filter");
+ 				across = down = 0;
+ 			}
+-		}, true, whole !== element);
++		}, true, whole !== element || element.classList.contains("lg-sheet-panel"));
+ 		const behind = () => bendsBackdrop && !flat(element) && !element.hasAttribute("data-within") && !element.closest("dialog[data-over]") ? findBackdrop(element) : null;
+ 		let source = null;
+ 		let left = null;
 @@ -3892,9 +3893,9 @@ function selectionLens(shape) {
  		shape.exponent ?? 2
  	].join("-");
@@ -94,6 +136,15 @@ index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..c0927f243b9a258788cab5930bed0b03
  	const box = {
  		x: 0,
  		y: 0,
+@@ -7187,7 +7188,7 @@ function Panel({ dialog, latest, ahead, open, active, points, handle, fullWidth,
+ 	const scrimRef = (0, react.useRef)(null);
+ 	const bodyRef = (0, react.useRef)(null);
+ 	const sheet = (0, react.useRef)(null);
+-	useRefraction(panelRef, false, false);
++	useRefraction(panelRef);
+ 	(0, react.useEffect)(() => {
+ 		const root = dialog.current;
+ 		const panel = panelRef.current;
 @@ -8173,7 +8174,7 @@ const OPTIC$1 = {
  };
  function lensOf({ thumb, bed, magnified, track, fill }, behind) {
@@ -104,7 +155,7 @@ index b9538c1151ab41bf052d733f5bf1da6ceef9f8e1..c0927f243b9a258788cab5930bed0b03
  		layers: () => [track, fill],
  		replaces: bed,
 diff --git a/dist/index.js b/dist/index.js
-index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..3055a8c36ceee3ab457877862777081fc0b402cb 100644
+index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..850bfb236fb8e0bd71bfa87b26aadfefd1af0291 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -16,7 +16,7 @@ function insertStyles(css) {
@@ -187,6 +238,48 @@ index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..3055a8c36ceee3ab457877862777081f
  		const on = stage$1();
  		if (on && from && !from.texture && media instanceof HTMLImageElement) refresh(on, from, frames$1);
  	});
+@@ -2933,11 +2934,11 @@ function createDrawnLens(glass, content, options) {
+ }
+ // src/internal/refraction.ts
+ const GLASS = {
+-	strength: 2,
++	strength: 2.25,
+ 	strengthProperty: "--lg-glass-bend",
+-	dispersion: .6,
++	dispersion: .28,
+ 	dispersionProperty: "--lg-glass-dispersion",
+-	depth: .3,
++	depth: .36,
+ 	maxDepth: 36,
+ 	dome: 0,
+ 	splay: 1,
+@@ -3251,7 +3252,7 @@ function refitting(element, fit, properties, sized, resized, patient = false, ea
+ 			spent = 0;
+ 		}
+ 		const opening = !fitted && arriving(element);
+-		if (!fitted && (early || !opening && spent < SPARE) && onScreen(element)) {
++		if (!fitted && (early || !opening && spent < SPARE && onScreen(element))) {
+ 			cancel = void 0;
+ 			fitted = true;
+ 			fit();
+@@ -3599,7 +3600,7 @@ function bend(element, source) {
+ 		}
+ 	};
+ }
+-const VAST = 8e4;
++const VAST = 5e5;
+ /**
+ * Bends what's behind the element. Content marked `data-glisse-backdrop`
+ * behind it is bent in every browser: filtered with the glass's lens placed
+@@ -3674,7 +3675,7 @@ function useRefraction(ref, selection = false, bendsBackdrop = true) {
+ 				element.style.removeProperty("--lg-filter");
+ 				across = down = 0;
+ 			}
+-		}, true, whole !== element);
++		}, true, whole !== element || element.classList.contains("lg-sheet-panel"));
+ 		const behind = () => bendsBackdrop && !flat(element) && !element.hasAttribute("data-within") && !element.closest("dialog[data-over]") ? findBackdrop(element) : null;
+ 		let source = null;
+ 		let left = null;
 @@ -3891,9 +3892,9 @@ function selectionLens(shape) {
  		shape.exponent ?? 2
  	].join("-");
@@ -199,6 +292,15 @@ index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..3055a8c36ceee3ab457877862777081f
  	const box = {
  		x: 0,
  		y: 0,
+@@ -7186,7 +7187,7 @@ function Panel({ dialog, latest, ahead, open, active, points, handle, fullWidth,
+ 	const scrimRef = useRef(null);
+ 	const bodyRef = useRef(null);
+ 	const sheet = useRef(null);
+-	useRefraction(panelRef, false, false);
++	useRefraction(panelRef);
+ 	useEffect(() => {
+ 		const root = dialog.current;
+ 		const panel = panelRef.current;
 @@ -8172,7 +8173,7 @@ const OPTIC$1 = {
  };
  function lensOf({ thumb, bed, magnified, track, fill }, behind) {
@@ -209,7 +311,7 @@ index 712cbef5e60824d3678fd58d1586af9aa6bd3da3..3055a8c36ceee3ab457877862777081f
  		layers: () => [track, fill],
  		replaces: bed,
 diff --git a/dist/styles.css b/dist/styles.css
-index 733e04674c8523af024acea368cdcb4b74badd0d..63c741521d7de982eab1ee7fa2c11148ef5a94b2 100644
+index 733e04674c8523af024acea368cdcb4b74badd0d..90ae06fc931c492ec30f0eaaa54b960fa332faca 100644
 --- a/dist/styles.css
 +++ b/dist/styles.css
 @@ -1833,7 +1833,7 @@

@@ -563,17 +563,23 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
           <Toolbar
             aria-label="站点导航"
             items={[
-              <button
+              <Glass
                 key="brand"
-                type="button"
-                className="yk-toolbar-brand"
-                onClick={() => navigateTo("/")}
+                variant="clear"
+                interactive
+                className="yk-toolbar-brand-glass"
               >
-                <span className="yk-toolbar-cloud" aria-hidden="true">
-                  {glyph(ICONS.cloudBrand)}
-                </span>
-                <span>{siteTitle}</span>
-              </button>,
+                <button
+                  type="button"
+                  className="yk-toolbar-brand"
+                  onClick={() => navigateTo("/")}
+                >
+                  <span className="yk-toolbar-cloud" aria-hidden="true">
+                    {glyph(ICONS.cloudBrand)}
+                  </span>
+                  <span>{siteTitle}</span>
+                </button>
+              </Glass>,
               "spacer",
               <SegmentedControl
                 key="nav-seg"
@@ -633,7 +639,7 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
                 setMoreOpen((o) => !o);
               }}
             >
-              <Glass variant="regular" interactive style={{ width: "100%", height: "100%", borderRadius: "50%" }}>
+              <Glass variant="clear" interactive style={{ width: "100%", height: "100%", borderRadius: "50%" }}>
                 <span className="yk-more-fab__icon">
                   {moreOpen ? (
                     glyph(ICONS.close)
@@ -654,7 +660,8 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
               </Glass>
             </button>
 
-            <div
+            <Glass
+              variant="clear"
               className="yk-more-popover"
               role="menu"
               aria-hidden={!moreOpen}
@@ -742,7 +749,7 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
                   <i aria-hidden="true">›</i>
                 </span>
               </button>
-            </div>
+            </Glass>
           </div>
 
           <div className="yk-tabbar-host">
@@ -771,7 +778,7 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
               }
             }}
           >
-            <Glass variant="regular" interactive style={{ width: "100%", height: "100%", borderRadius: "50%" }}>
+            <Glass variant="clear" interactive style={{ width: "100%", height: "100%", borderRadius: "50%" }}>
               <span className="yk-search-fab__icon">{glyph(ICONS.search)}</span>
             </Glass>
           </div>
