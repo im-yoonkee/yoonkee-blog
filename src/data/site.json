@@ -4,9 +4,9 @@
   "tagline": "欢迎来到我的世界",
   "description": "",
   "share": {
-    "mode": "homepage",
-    "title": "Yoonkee · 欢迎来到我的世界",
-    "description": "记录大学期间从零探索 AI 与全栈开发的过程，留存踩过的真坑、顺手造的小工具与日常思考。",
+    "mode": "none",
+    "title": "Yoonkee ·首页",
+    "description": "记录日常开发的过程，踩过的坑、顺手造的小工具与日常思考",
     "image": ""
   },
   "url": "https://yoonkee.com",
