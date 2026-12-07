@@ -5,14 +5,16 @@ const ready = Boolean(site.giscus.repo && site.giscus.repoId && site.giscus.cate
 ---
 
 <section class="comments-section" id="comments" aria-labelledby="comments-title">
-  <h2 id="comments-title" class="comments-heading">
-    <span data-i18n="post.comments">评论</span>
-    <span class="comments-count" data-comments-count hidden>0</span>
+  <div class="comments-head-row">
+    <h2 id="comments-title" class="comments-heading">
+      <span data-i18n="post.comments">评论</span>
+      <span class="comments-count" data-comments-count hidden>0</span>
+    </h2>
     <button class="copy-link" type="button" data-copy-link>
       <span>分享</span>
       <strong data-i18n="post.copyLink">复制链接</strong>
     </button>
-  </h2>
+  </div>
   {
     ready ? (
       <div

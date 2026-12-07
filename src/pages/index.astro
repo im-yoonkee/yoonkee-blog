@@ -111,7 +111,7 @@ const jsonLd = {
         </div>
 
         <h1 data-pagefind-meta="title">{site.tagline}</h1>
-        <p class="lede">{site.description}</p>
+        {site.description && <p class="lede">{site.description}</p>}
 
         <div class="home-actions">
           <a class="btn btn-primary btn-pill" href={latest ? postHref(latest.id) : "/posts"}>

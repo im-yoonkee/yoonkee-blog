@@ -435,6 +435,68 @@ export default {
       });
     }
 
+    // 4.4 同域 GitHub 仓库实时状态边缘缓存网关（每 30 分钟自动回源刷新 stars / forks / pushedAt）
+    if (url.pathname === "/api/gh-repo" && request.method === "GET") {
+      const repo = (url.searchParams.get("repo") || "").trim();
+      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+        return new Response(JSON.stringify({ ok: false, error: "Invalid repo slug" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+        });
+      }
+
+      const cacheKey = new Request(`https://gh-repo-cache.yoonkee.internal/v1/${repo.toLowerCase()}`);
+      const edgeCache = typeof caches !== "undefined" ? caches.default : null;
+      if (edgeCache) {
+        const hit = await edgeCache.match(cacheKey);
+        if (hit) return hit;
+      }
+
+      const ghHeaders = {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "yoonkee-blog-worker",
+      };
+      if (env && env.GITHUB_TOKEN) {
+        ghHeaders.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
+      }
+
+      try {
+        const ghRes = await fetch(`https://api.github.com/repos/${repo}`, { headers: ghHeaders });
+        if (!ghRes.ok) {
+          return new Response(JSON.stringify({ ok: false, status: ghRes.status }), {
+            status: ghRes.status === 404 ? 404 : 502,
+            headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+          });
+        }
+        const d = await ghRes.json();
+        const spdx = d.license?.spdx_id;
+        const payload = {
+          ok: true,
+          repo: d.full_name || repo,
+          stars: typeof d.stargazers_count === "number" ? d.stargazers_count : 0,
+          forks: typeof d.forks_count === "number" ? d.forks_count : 0,
+          language: d.language || "",
+          license: spdx && spdx !== "NOASSERTION" ? String(spdx) : "",
+          pushedAt: d.pushed_at || d.updated_at || "",
+        };
+        const resp = new Response(JSON.stringify(payload), {
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=1800, s-maxage=1800",
+          },
+        });
+        if (edgeCache && ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(edgeCache.put(cacheKey, resp.clone()));
+        }
+        return resp;
+      } catch {
+        return new Response(JSON.stringify({ ok: false, error: "Upstream error" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+    }
+
     // 4.5 同域边缘全站自动中英互译网关（内置双源神经引擎与 Edge Cache，支持可选接入 LLM / DeepL）
     if (url.pathname === "/api/translate") {
       return handleTranslateRequest(request, env || {}, ctx);

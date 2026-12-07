@@ -370,7 +370,7 @@ function setupGiscus(signal) {
     const isDark =
       document.documentElement.dataset.ink === "light" ||
       document.documentElement.dataset.theme === "dark";
-    return `${themeOrigin}/giscus/${isDark ? "dark" : "light"}.css?v=5`;
+    return `${themeOrigin}/giscus/${isDark ? "dark" : "light"}.css?v=6`;
   };
   const inputPos = () => (mqPhone.matches ? "bottom" : "top");
 

@@ -11,7 +11,9 @@ interface Props {
 const { project, onSky = false, filterable = false } = Astro.props;
 const dotColor = (project.language && LANG_COLORS[project.language]) || "#8b949e";
 const updatedText = formatUpdatedAgo(project.pushedAt);
+const ghSlug = project.owner && project.repoName ? `${project.owner}/${project.repoName}` : "";
 const hasMeta =
+  Boolean(ghSlug) ||
   Boolean(project.language) ||
   project.stars != null ||
   project.forks != null ||
@@ -24,6 +26,7 @@ const hasMeta =
   id={filterable ? project.slug : undefined}
   data-project={filterable ? "" : undefined}
   data-category={filterable ? project.category : undefined}
+  data-gh-repo={ghSlug || undefined}
   href={project.href}
   target="_blank"
   rel="noopener noreferrer"
@@ -65,9 +68,9 @@ const hasMeta =
     hasMeta && (
       <div class="gh-repo-meta">
         {project.language && (
-          <span class="gh-repo-meta-item gh-repo-lang">
+          <span class="gh-repo-meta-item gh-repo-lang" data-gh-lang>
             <i class="gh-repo-lang-dot" style={`background:${dotColor}`} />
-            {project.language}
+            <span data-gh-lang-name>{project.language}</span>
           </span>
         )}
         {project.stars != null && (
@@ -75,7 +78,7 @@ const hasMeta =
             <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
               <path d="M8 1.3l1.95 3.95 4.36.63-3.15 3.07.74 4.34L8 11.24l-3.9 2.05.74-4.34L1.69 5.88l4.36-.63L8 1.3z" />
             </svg>
-            {compactGhNum(project.stars)}
+            <span data-gh-stars>{compactGhNum(project.stars)}</span>
           </span>
         )}
         {project.forks != null && (
@@ -83,15 +86,17 @@ const hasMeta =
             <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
               <path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z" />
             </svg>
-            {compactGhNum(project.forks)}
+            <span data-gh-forks>{compactGhNum(project.forks)}</span>
           </span>
         )}
         {project.license && <span class="gh-repo-meta-item">{project.license}</span>}
-        {updatedText && (
-          <span class="gh-repo-meta-item" data-gh-pushed={project.pushedAt}>
-            {updatedText}
-          </span>
-        )}
+        <span
+          class="gh-repo-meta-item"
+          data-gh-pushed={project.pushedAt || ""}
+          hidden={!updatedText ? true : undefined}
+        >
+          {updatedText}
+        </span>
       </div>
     )
   }

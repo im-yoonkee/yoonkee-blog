@@ -74,14 +74,16 @@ const jsonLd = {
         toc.length > 0 && (
           <aside class="toc toc-desktop" data-toc aria-label="目录">
             <div class="toc-label" data-i18n="post.toc">目录</div>
-            <ol>
+            <div class="toc-track">
               <span class="toc-bar" aria-hidden="true"></span>
-              {toc.map((heading) => (
-                <li style={heading.depth === 3 ? "padding-left: 10px" : undefined}>
-                  <a href={`#${heading.slug}`}>{heading.text}</a>
-                </li>
-              ))}
-            </ol>
+              <ol>
+                {toc.map((heading) => (
+                  <li style={heading.depth === 3 ? "padding-left: 10px" : undefined}>
+                    <a href={`#${heading.slug}`}>{heading.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </aside>
         )
       }
@@ -92,14 +94,16 @@ const jsonLd = {
               <details class="toc-mobile">
                 <summary data-i18n="post.toc">目录</summary>
                 <nav class="toc" data-toc aria-label="目录">
-                  <ol>
+                  <div class="toc-track">
                     <span class="toc-bar" aria-hidden="true"></span>
-                    {toc.map((heading) => (
-                      <li>
-                        <a href={`#${heading.slug}`}>{heading.text}</a>
-                      </li>
-                    ))}
-                  </ol>
+                    <ol>
+                      {toc.map((heading) => (
+                        <li>
+                          <a href={`#${heading.slug}`}>{heading.text}</a>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 </nav>
               </details>
             )

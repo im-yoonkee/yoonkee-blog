@@ -2,9 +2,9 @@
 main {
   /* Yoonkee 站点亮色纸面主题变量 */
   --yk-ink: #1c1916;
-  --yk-ink-soft: rgba(28, 25, 22, 0.74);
-  --yk-ink-muted: rgba(28, 25, 22, 0.52);
-  --yk-ink-faint: rgba(28, 25, 22, 0.42);
+  --yk-ink-soft: rgba(28, 25, 22, 0.84);
+  --yk-ink-muted: rgba(28, 25, 22, 0.76);
+  --yk-ink-faint: rgba(28, 25, 22, 0.70);
   --yk-accent: #0070ea;
   --yk-accent-hover: #0062cc;
   --yk-accent-active: #0054b0;
@@ -13,9 +13,9 @@ main {
   --yk-input-bg-focus: #eaeaf1;
   --yk-tab-pill: #ffffff;
   --yk-tab-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --yk-hairline: rgba(28, 25, 22, 0.11);
-  --yk-badge-bg: rgba(28, 25, 22, 0.06);
-  --yk-badge-fg: rgba(28, 25, 22, 0.54);
+  --yk-hairline: rgba(28, 25, 22, 0.14);
+  --yk-badge-bg: rgba(28, 25, 22, 0.08);
+  --yk-badge-fg: rgba(28, 25, 22, 0.76);
   --yk-popover-bg: #ffffff;
   --yk-popover-border: rgba(28, 25, 22, 0.1);
   --yk-popover-shadow: 0 8px 24px rgba(20, 18, 16, 0.12);
@@ -689,11 +689,11 @@ main {
   font-size: 13px !important;
 }
 main {
-  --yk-field: rgba(245, 244, 240, 0.58);
-  --yk-field-focus: rgba(248, 247, 244, 0.82);
-  --yk-hairline: rgba(28, 25, 22, 0.14);
-  --yk-hairline-strong: rgba(28, 25, 22, 0.24);
-  --yk-placeholder: rgba(28, 25, 22, 0.62);
+  --yk-field: rgba(248, 247, 244, 0.68);
+  --yk-field-focus: rgba(252, 251, 249, 0.88);
+  --yk-hairline: rgba(28, 25, 22, 0.16);
+  --yk-hairline-strong: rgba(28, 25, 22, 0.28);
+  --yk-placeholder: rgba(28, 25, 22, 0.72);
   --yk-cta: #1c1916;
   --yk-cta-hover: #34302b;
   --yk-cta-fg: #f4f1ec;

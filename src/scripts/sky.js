@@ -368,41 +368,73 @@
   }
 
   var INK = {
-    dark: { ink: [26, 24, 22], soft: [56, 52, 46], faint: [82, 76, 68] },
-    light: { ink: [251, 248, 243], soft: [232, 226, 218], faint: [208, 200, 190] }
+    dark: { ink: [26, 24, 22], soft: [72, 67, 60], faint: [96, 89, 80] },
+    light: { ink: [251, 248, 243], soft: [226, 220, 211], faint: [198, 190, 180] }
   };
 
-  function tune(start, backgrounds, text) {
-    var toward = text === "dark" ? [10, 9, 8] : [255, 253, 250];
-    var c = start.slice();
-    var worst = 0;
-    for (var n = 0; n < 12; n++) {
-      worst = Infinity;
-      for (var i = 0; i < backgrounds.length; i++) {
-        worst = Math.min(worst, contrast(c, backgrounds[i]));
-      }
-      if (worst >= 4.65) break;
-      c = [
-        c[0] + (toward[0] - c[0]) * 0.44,
-        c[1] + (toward[1] - c[1]) * 0.44,
-        c[2] + (toward[2] - c[2]) * 0.44
-      ];
+  function worstContrast(rgb, backgrounds) {
+    var w = Infinity;
+    for (var i = 0; i < backgrounds.length; i++) {
+      var c = contrast(rgb, backgrounds[i]);
+      if (c < w) w = c;
     }
-    return {
-      color: c.map(function (v) { return Math.round(Math.min(255, Math.max(0, v))); }),
-      worst: worst
-    };
+    return w;
+  }
+
+  function lerpRgb(a, b, t) {
+    return [
+      Math.round(Math.min(255, Math.max(0, a[0] + (b[0] - a[0]) * t))),
+      Math.round(Math.min(255, Math.max(0, a[1] + (b[1] - a[1]) * t))),
+      Math.round(Math.min(255, Math.max(0, a[2] + (b[2] - a[2]) * t)))
+    ];
+  }
+
+  /* 连续二分法精确求解刚好满足 targetRatio 的字色，杜绝大步长过冲导致 faint 比 soft 更深 */
+  function tune(start, backgrounds, text, targetRatio) {
+    var toward = text === "dark" ? [10, 9, 8] : [255, 253, 250];
+    var w0 = worstContrast(start, backgrounds);
+    if (w0 >= targetRatio) {
+      return { color: start.slice(), worst: w0 };
+    }
+    var w1 = worstContrast(toward, backgrounds);
+    if (w1 <= targetRatio) {
+      return { color: toward.slice(), worst: w1 };
+    }
+    var lo = 0;
+    var hi = 1;
+    for (var n = 0; n < 14; n++) {
+      var mid = (lo + hi) * 0.5;
+      var cand = lerpRgb(start, toward, mid);
+      if (worstContrast(cand, backgrounds) >= targetRatio) {
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    var out = lerpRgb(start, toward, hi);
+    return { color: out, worst: worstContrast(out, backgrounds) };
   }
 
   function evaluate(frame, w, h, lock) {
     var skies = skySamples(frame, w, h);
     function score(text) {
       var backs = skies.concat(glassSamples(skies, text));
-      var ink = tune(INK[text].ink, backs, text);
-      var soft = tune(INK[text].soft, backs, text);
-      var faint = tune(INK[text].faint, backs, text);
-      var worst = Math.min(ink.worst, soft.worst, faint.worst);
-      return { text: text, ink: ink.color, soft: soft.color, faint: faint.color, worst: worst, backs: backs };
+      var ink = tune(INK[text].ink, backs, text, 7.6);
+      var soft = tune(INK[text].soft, backs, text, 5.7);
+      var faint = tune(INK[text].faint, backs, text, 4.58);
+      var lumGap = Math.abs(luminance(ink.color) - luminance(faint.color));
+      var worst = Math.min(faint.worst, soft.worst * (4.58 / 5.7), ink.worst * (4.58 / 7.6));
+      return {
+        text: text,
+        ink: ink.color,
+        soft: soft.color,
+        faint: faint.color,
+        worst: worst,
+        faintWorst: faint.worst,
+        inkWorst: ink.worst,
+        lumGap: lumGap,
+        backs: backs
+      };
     }
     if (lock) return score(lock);
     var dark = score("dark");
@@ -414,18 +446,24 @@
     var report = evaluate(frame, w, h, lock || null);
     var text = lock || report.text;
     var guard = 0;
-    while ((report.worst < 4.65 || (text === "dark" && luminance(frame.zenith) < 0.30)) && guard < 16) {
+    while (
+      (report.faintWorst < 4.56 ||
+        report.inkWorst < 7.2 ||
+        report.lumGap < (text === "dark" ? 0.055 : 0.22) ||
+        (text === "dark" && luminance(frame.zenith) < 0.34)) &&
+      guard < 18
+    ) {
       if (text === "dark") {
-        frame.zenith = shiftLightness(frame.zenith, 0.055);
-        frame.mid = shiftLightness(frame.mid, 0.055);
-        frame.horizon = shiftLightness(frame.horizon, 0.045);
-        frame.washA = frame.washA * 0.85;
+        frame.zenith = shiftLightness(frame.zenith, 0.05);
+        frame.mid = shiftLightness(frame.mid, 0.05);
+        frame.horizon = shiftLightness(frame.horizon, 0.042);
+        frame.washA = frame.washA * 0.86;
       } else {
-        frame.zenith = shiftLightness(frame.zenith, -0.055);
-        frame.mid = shiftLightness(frame.mid, -0.055);
-        frame.horizon = shiftLightness(frame.horizon, -0.055);
-        frame.sunA = frame.sunA * 0.78;
-        frame.washA = frame.washA * 0.78;
+        frame.zenith = shiftLightness(frame.zenith, -0.052);
+        frame.mid = shiftLightness(frame.mid, -0.052);
+        frame.horizon = shiftLightness(frame.horizon, -0.052);
+        frame.sunA = frame.sunA * 0.8;
+        frame.washA = frame.washA * 0.8;
       }
       report = evaluate(frame, w, h, text);
       guard++;

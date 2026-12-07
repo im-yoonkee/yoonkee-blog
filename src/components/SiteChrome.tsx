@@ -592,14 +592,13 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
 
   return (
     <>
-      {/* 视口上下边缘双阶梯渐进模糊与实时天色柔化过渡带（防止滚动时正文与悬浮导航栏重叠打架） */}
+      {/* 视口上下边缘单层高效渐进模糊与实时天色柔化过渡带（防止滚动时正文与悬浮导航栏重叠打架） */}
       <div
         className="yk-edge-guard yk-edge-guard--top"
         data-active={edgeMask.top ? "1" : undefined}
         aria-hidden="true"
       >
-        <i className="yk-edge-blur yk-edge-blur--far" />
-        <i className="yk-edge-blur yk-edge-blur--near" />
+        <i className="yk-edge-blur" />
         <span className="yk-edge-wash" />
       </div>
       <div
@@ -607,8 +606,7 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
         data-active={edgeMask.bottom ? "1" : undefined}
         aria-hidden="true"
       >
-        <i className="yk-edge-blur yk-edge-blur--far" />
-        <i className="yk-edge-blur yk-edge-blur--near" />
+        <i className="yk-edge-blur" />
         <span className="yk-edge-wash" />
       </div>
 

@@ -132,21 +132,21 @@ const techStack: TechItem[] = Array.isArray((site as any).techStack) ? (site as 
       </div>
     </section>
 
-    <!-- 2. 站点实时数据四宫格 -->
+    <!-- 2. 站点实时数据无框横向指标带 -->
     <section class="about-stats" aria-label="站点数据统计">
-      <a class="about-stat-card glass" href="/posts">
+      <a class="about-stat-card" href="/posts">
         <strong>{posts.length}</strong>
         <span data-i18n="about.statPosts">文章</span>
       </a>
-      <a class="about-stat-card glass" href="/categories">
+      <a class="about-stat-card" href="/categories">
         <strong>{categories.length}</strong>
         <span data-i18n="about.statCats">分类</span>
       </a>
-      <a class="about-stat-card glass" href="/tags">
+      <a class="about-stat-card" href="/tags">
         <strong>{tags.length}</strong>
         <span data-i18n="about.statTags">标签</span>
       </a>
-      <div class="about-stat-card glass">
+      <div class="about-stat-card">
         <strong data-word-count={rawCharCount}>{formatWordTotal(rawCharCount)}</strong>
         <span data-i18n="about.statWords">总字数</span>
       </div>

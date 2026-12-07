@@ -359,6 +359,38 @@ async function translateUncachedBatch(texts, targetLang, env) {
   return null;
 }
 
+// 单实例滑动窗口按 IP 速率限制桶（60 秒内单 IP 最多允许 36 次批量翻译调用，防外部脚本滥用）
+const ipRateBuckets = new Map();
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_REQ = 36;
+
+function isAllowedHost(hostname, reqHost) {
+  return (
+    hostname === "127.0.0.1" ||
+    hostname === "localhost" ||
+    hostname === reqHost ||
+    hostname === "yoonkee.com" ||
+    hostname.endsWith(".yoonkee.com")
+  );
+}
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  if (ipRateBuckets.size > 1024) {
+    for (const [k, v] of ipRateBuckets.entries()) {
+      if (now - v.start >= RATE_WINDOW_MS) ipRateBuckets.delete(k);
+    }
+  }
+  const rec = ipRateBuckets.get(ip);
+  if (!rec || now - rec.start >= RATE_WINDOW_MS) {
+    ipRateBuckets.set(ip, { start: now, count: 1 });
+    return true;
+  }
+  if (rec.count >= RATE_MAX_REQ) return false;
+  rec.count += 1;
+  return true;
+}
+
 /**
  * 处理 POST /api/translate 请求
  */
@@ -380,15 +412,17 @@ export async function handleTranslateRequest(request, env, ctx) {
     });
   }
 
-  // 同源防盗刷校验（允许本站域名与本地开发端口）
+  // 1. 严格同源防盗刷校验（同时拦截伪造异源 Origin 与无 Origin 的裸 curl / 脚本调用）
   const url = new URL(request.url);
+  const reqHost = url.hostname;
   const origin = request.headers.get("Origin") || "";
+  const referer = request.headers.get("Referer") || "";
+  const secSite = request.headers.get("Sec-Fetch-Site") || "";
+
   if (origin) {
     try {
       const oHost = new URL(origin).hostname;
-      const reqHost = url.hostname;
-      const isLocal = oHost === "127.0.0.1" || oHost === "localhost";
-      if (!isLocal && oHost !== reqHost && !oHost.endsWith(".yoonkee.com") && oHost !== "yoonkee.com") {
+      if (!isAllowedHost(oHost, reqHost)) {
         return new Response(JSON.stringify({ ok: false, error: "Forbidden origin" }), {
           status: 403,
           headers: { "Content-Type": "application/json; charset=utf-8" },
@@ -397,6 +431,36 @@ export async function handleTranslateRequest(request, env, ctx) {
     } catch {
       return new Response(JSON.stringify({ ok: false, error: "Invalid origin" }), { status: 403 });
     }
+  } else {
+    let refAllowed = secSite === "same-origin";
+    if (!refAllowed && referer) {
+      try {
+        refAllowed = isAllowedHost(new URL(referer).hostname, reqHost);
+      } catch {
+        refAllowed = false;
+      }
+    }
+    if (!refAllowed && reqHost !== "127.0.0.1" && reqHost !== "localhost") {
+      return new Response(JSON.stringify({ ok: false, error: "Missing origin" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
+    }
+  }
+
+  // 2. 按客户端 IP 滑动窗口速率限制
+  const clientIp =
+    request.headers.get("CF-Connecting-IP") ||
+    (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
+    "anon";
+  if (!checkRateLimit(clientIp)) {
+    return new Response(JSON.stringify({ ok: false, error: "Too many translation requests" }), {
+      status: 429,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Retry-After": "60",
+      },
+    });
   }
 
   let body;

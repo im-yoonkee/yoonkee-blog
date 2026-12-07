@@ -143,16 +143,25 @@ export function compactGhNum(n?: number): string {
   return String(n);
 }
 
-// 计算 GitHub 仓库相对更新时间文案
+// 计算 GitHub 仓库相对更新时间文案（结合本地自然日跨日判断，避免昨晚推送今日仍显示“今天更新”）
 export function formatUpdatedAgo(iso?: string): string {
   if (!iso) return "";
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return "";
-  const days = Math.max(0, Math.floor((Date.now() - ts) / 86_400_000));
-  if (days === 0) return "今天更新";
-  if (days < 30) return `${days} 天前更新`;
-  if (days < 365) return `${Math.floor(days / 30)} 个月前更新`;
-  return `${Math.floor(days / 365)} 年前更新`;
+  const now = Date.now();
+  const diffMs = Math.max(0, now - ts);
+  const nowDay = new Date(now);
+  const pushDay = new Date(ts);
+  const startOfToday = new Date(nowDay.getFullYear(), nowDay.getMonth(), nowDay.getDate()).getTime();
+  const startOfPush = new Date(pushDay.getFullYear(), pushDay.getMonth(), pushDay.getDate()).getTime();
+  const calDays = Math.max(0, Math.round((startOfToday - startOfPush) / 86_400_000));
+
+  if (diffMs < 3_600_000 && calDays === 0) return "刚刚更新";
+  if (calDays === 0) return "今天更新";
+  if (calDays === 1) return "昨天更新";
+  if (calDays < 30) return `${calDays} 天前更新`;
+  if (calDays < 365) return `${Math.floor(calDays / 30)} 个月前更新`;
+  return `${Math.floor(calDays / 365)} 年前更新`;
 }
 
 // 拆分 owner/repo 仓库标识
@@ -731,17 +740,27 @@ export function buildUnfurlHast(url: string, data: UnfurlData | null): HastEleme
     const metaItems: HastElement[] = [];
     if (data.language) {
       metaItems.push(
-        h("span", { className: ["gh-repo-meta-item", "gh-repo-lang"] }, [
+        h("span", { className: ["gh-repo-meta-item", "gh-repo-lang"], "data-gh-lang": "" }, [
           h("i", { className: ["gh-repo-lang-dot"], style: `background:${dotColor}` }),
-          data.language,
+          h("span", { "data-gh-lang-name": "" }, [data.language]),
         ]),
       );
     }
     if (data.stars != null) {
-      metaItems.push(h("span", { className: ["gh-repo-meta-item"] }, [starIcon, compactGhNum(data.stars)]));
+      metaItems.push(
+        h("span", { className: ["gh-repo-meta-item"] }, [
+          starIcon,
+          h("span", { "data-gh-stars": "" }, [compactGhNum(data.stars)]),
+        ]),
+      );
     }
     if (data.forks != null) {
-      metaItems.push(h("span", { className: ["gh-repo-meta-item"] }, [forkIcon, compactGhNum(data.forks)]));
+      metaItems.push(
+        h("span", { className: ["gh-repo-meta-item"] }, [
+          forkIcon,
+          h("span", { "data-gh-forks": "" }, [compactGhNum(data.forks)]),
+        ]),
+      );
     }
     if (data.license) {
       metaItems.push(h("span", { className: ["gh-repo-meta-item"] }, [data.license]));
@@ -752,10 +771,12 @@ export function buildUnfurlHast(url: string, data: UnfurlData | null): HastEleme
       );
     }
 
+    const ghSlug = owner && repoName ? `${owner}/${repoName}` : undefined;
     return h(
       "a",
       {
         className: ["gh-repo-card", "unfurl-gh-card"],
+        "data-gh-repo": ghSlug,
         href: data.url,
         target: "_blank",
         rel: "noopener noreferrer",
