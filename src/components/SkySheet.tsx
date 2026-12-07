@@ -26,14 +26,6 @@ const SKY_MODE_ITEMS_EN = [
   { value: "custom", label: "Custom" },
 ];
 
-const SKY_STOPS = [
-  { id: "dawn", mins: 345, zh: "日出", en: "Sunrise", range: [325, 415] },
-  { id: "noon", mins: 720, zh: "正午", en: "Noon", range: [640, 810] },
-  { id: "sunset", mins: 1055, zh: "日落", en: "Sunset", range: [1010, 1074] },
-  { id: "afterglow", mins: 1092, zh: "余晖", en: "Afterglow", range: [1075, 1115] },
-  { id: "moon", mins: 1320, zh: "月夜", en: "Moonlight", range: [1180, 1439] },
-] as const;
-
 function formatClockLabel(mins: number, lang: SiteLang): string {
   const engine = typeof window !== "undefined" ? (window as any).__SKY_ENGINE__ : undefined;
   const clean = ((Math.round(mins) % 1440) + 1440) % 1440;
@@ -151,24 +143,12 @@ export default function SkySheet() {
           onPointerCancel={() => sky()?.flushSave()}
         />
 
-        <div className="yk-sky-stops" data-lg-no-drag>
-          {SKY_STOPS.map((st) => {
-            const active =
-              state.minutes >= st.range[0] && state.minutes <= st.range[1];
-            return (
-              <button
-                key={st.id}
-                type="button"
-                className={`yk-sky-stop-chip ${active ? "is-on" : ""}`}
-                onClick={() => {
-                  setState({ mode: "custom", minutes: st.mins });
-                  sky()?.setTime(st.mins, false);
-                }}
-              >
-                {lang === "en" ? st.en : st.zh}
-              </button>
-            );
-          })}
+        <div className="yk-sky-ticks" aria-hidden="true">
+          <span>00:00</span>
+          <span>06:00</span>
+          <span>12:00</span>
+          <span>18:00</span>
+          <span>24:00</span>
         </div>
       </div>
     </Sheet>

@@ -205,53 +205,6 @@ html[data-theme="dark"] .yk-sky-seg .lg-segmented > .lg-tab-bar-glass {
     #12203b 100%
   );
 }
-
-.yk-sky-stops {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.yk-sky-stop-chip {
-  appearance: none;
-  border: 0;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--lg-muted);
-  font-size: 12.5px;
-  font-weight: 550;
-  line-height: 1.2;
-  cursor: var(--yk-cur-pointer, pointer);
-  transition:
-    background-color 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.18s ease,
-    transform 0.12s ease;
-}
-
-.yk-sky-stop-chip:hover {
-  color: var(--lg-foreground);
-  background: var(--lg-hover);
-}
-
-.yk-sky-stop-chip:active {
-  transform: scale(0.96);
-}
-
-.yk-sky-stop-chip.is-on {
-  color: var(--lg-foreground);
-  font-weight: 650;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-html[data-theme="dark"] .yk-sky-stop-chip.is-on {
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22);
-}
 .yk-sky-slider .lg-slider-track {
   top: 19px;
   height: 10px;
