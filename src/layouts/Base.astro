@@ -84,7 +84,7 @@ const umamiOn = Boolean(site.umami.scriptUrl && site.umami.websiteId);
 ---
 
 <!doctype html>
-<html lang={site.lang} data-ink="dark" data-sky-mode="auto">
+<html lang={site.lang} data-ink="dark" data-sky-mode="auto" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -135,14 +135,6 @@ const umamiOn = Boolean(site.umami.scriptUrl && site.umami.websiteId);
         }
       } catch (e) {}
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Ma+Shan+Zheng&display=swap"
-      media="print"
-      onload="this.media='all'"
-    />
     <script is:inline set:html={skySource}></script>
     <script is:inline>
       // Astro ClientRouter 切页前：

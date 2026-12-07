@@ -1,10 +1,13 @@
 import "glisse/styles.css";
-import { Glass, SegmentedControl, TabBar, Toolbar } from "glisse";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import MusicSheet from "./MusicSheet";
-import SearchSheet from "./SearchSheet";
-import SkySheet from "./SkySheet";
+import { prefetch } from "astro:prefetch";
+import { navigate } from "astro:transitions/client";
+import { Glass, TabBar, Toolbar } from "glisse";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { translateTerm, useSiteLang } from "../lib/i18n";
+
+const LazySearchSheet = lazy(() => import("./SearchSheet"));
+const LazySkySheet = lazy(() => import("./SkySheet"));
+const LazyMusicSheet = lazy(() => import("./MusicSheet"));
 
 export interface NavItemConfig {
   href: string;
@@ -166,6 +169,9 @@ function RollableTabBar({
       const edge = full + (w - full) * e;
       const rollL = edge - w;
 
+      if (p < 1) bar.setAttribute("data-lg-extent", "");
+      else bar.removeAttribute("data-lg-extent");
+
       const glass = bar.querySelector(".lg-tab-bar-glass") as HTMLElement | null;
       if (glass) {
         glass.style.right = p <= 0 ? "" : "auto";
@@ -266,6 +272,7 @@ function RollableTabBar({
     >
       <TabBar
         aria-label="主导航"
+        data-lg-extent={!minimized ? "" : undefined}
         value={value}
         items={tabItems}
         onValueChange={(nv) => onSelect(nv)}
@@ -300,6 +307,9 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
     top: false,
     bottom: true,
   });
+  const [searchBooted, setSearchBooted] = useState(false);
+  const [skyBooted, setSkyBooted] = useState(false);
+  const [musicBooted, setMusicBooted] = useState(false);
 
   const toolbarBoxRef = useRef<HTMLDivElement>(null);
   const moreHostRef = useRef<HTMLDivElement>(null);
@@ -355,14 +365,15 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
     return () => mq.removeEventListener("change", syncBreakpoint);
   }, [updateMinimized]);
 
-  // 同步当值光源天体（sun / moon）与天色模式标签
+  // 同步当值光源天体（sun / moon）与天色模式标签（加相等性短路，杜绝拖动天色滑块期间每帧触发整条顶栏 React 重渲染）
   useEffect(() => {
     const syncSky = () => {
       const root = document.documentElement;
       const duty = root.dataset.skyDuty;
-      setIsNight(duty ? duty === "moon" : root.dataset.ink === "light");
-      const m = (window as any).__sky?.state?.()?.mode || root.dataset.skyMode || "auto";
-      setSkyMode(m);
+      const nextNight = duty ? duty === "moon" : root.dataset.ink === "light";
+      const nextMode = (window as any).__sky?.state?.()?.mode || root.dataset.skyMode || "auto";
+      setIsNight((prev) => (prev === nextNight ? prev : nextNight));
+      setSkyMode((prev) => (prev === nextMode ? prev : nextMode));
     };
     syncSky();
     window.addEventListener("inkchange", syncSky);
@@ -375,12 +386,13 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
     };
   }, []);
 
-  // 同步后台播放器状态供手机端右上菜单展示
+  // 同步后台播放器状态供手机端右上菜单展示，并在用户首次展开播放器抽屉时按需挂载 MusicSheet
   useEffect(() => {
     const syncBgm = () => {
       const api = (window as any).__bgm;
       const s = api?.getSnapshot?.();
       if (!s) return;
+      if (s.open) setMusicBooted(true);
       setBgmSnap({
         playing: Boolean(s.playing),
         title: String(s.header?.title || ""),
@@ -396,6 +408,89 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
       document.removeEventListener("astro:page-load", syncBgm);
     };
   }, []);
+
+  // 首屏零抽屉水合负担：捕获首次搜索 / 天光触发信号后再按需加载对应抽屉
+  useEffect(() => {
+    if (searchBooted) return;
+    const bootSearch = () => setSearchBooted(true);
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        bootSearch();
+      }
+    };
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest?.("[data-search-open]")) {
+        e.preventDefault();
+        bootSearch();
+      }
+    };
+    const checkAuto = () => {
+      if (document.querySelector("[data-open-search]")) bootSearch();
+    };
+    checkAuto();
+    window.addEventListener("yk:open-search", bootSearch);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("astro:page-load", checkAuto);
+    return () => {
+      window.removeEventListener("yk:open-search", bootSearch);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("astro:page-load", checkAuto);
+    };
+  }, [searchBooted]);
+
+  useEffect(() => {
+    if (skyBooted) return;
+    const bootSky = () => setSkyBooted(true);
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest?.("[data-sky-open]")) {
+        e.preventDefault();
+        bootSky();
+      }
+    };
+    const onDocKey = (e: KeyboardEvent) => {
+      const target = e.target as Element | null;
+      if ((e.key === "Enter" || e.key === " ") && target?.closest?.("[data-sky-open]")) {
+        e.preventDefault();
+        bootSky();
+      }
+    };
+    window.addEventListener("yk:toggle-sky", bootSky);
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onDocKey);
+    return () => {
+      window.removeEventListener("yk:toggle-sky", bootSky);
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onDocKey);
+    };
+  }, [skyBooted]);
+
+  // 空闲期预热主导航板块 HTML 缓存，实现点击切换不同板块 0ms 秒开
+  useEffect(() => {
+    const conn = (navigator as any).connection;
+    if (conn?.saveData) return;
+    const run = () => {
+      for (const item of navItems) {
+        if (item.href && item.href.startsWith("/") && item.href !== window.location.pathname) {
+          try {
+            prefetch(item.href);
+          } catch {
+            /* 忽略本地开发或重复预取异常 */
+          }
+        }
+      }
+    };
+    if ("requestIdleCallback" in window) {
+      const id = (window as any).requestIdleCallback(run, { timeout: 1800 });
+      return () => (window as any).cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(run, 800);
+    return () => window.clearTimeout(timer);
+  }, [navItems]);
 
   // 点击外部或按 Escape 收起手机端展开菜单
   useEffect(() => {
@@ -502,17 +597,13 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onLayoutChange);
+    window.addEventListener("resize", onLayoutChange, { passive: true });
     document.addEventListener("astro:page-load", onLayoutChange);
-    const resizeObs =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onLayoutChange) : null;
-    resizeObs?.observe(document.body);
 
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onLayoutChange);
       document.removeEventListener("astro:page-load", onLayoutChange);
-      resizeObs?.disconnect();
       window.clearTimeout(sc.holdTimer);
     };
   }, [isPhone, holdScrollCollapse, updateMinimized]);
@@ -536,28 +627,37 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
         return;
       }
 
-      import("astro:transitions/client")
-        .then((mod) => mod.navigate(targetHref))
-        .catch(() => {
-          window.location.href = targetHref;
-        });
+      try {
+        navigate(targetHref);
+      } catch {
+        window.location.href = targetHref;
+      }
     },
     [holdScrollCollapse, updateMinimized],
   );
 
   const openSearch = useCallback(() => {
     setMoreOpen(false);
+    if (!searchBooted) {
+      setSearchBooted(true);
+      return;
+    }
     window.dispatchEvent(new CustomEvent("yk:open-search"));
-  }, []);
+  }, [searchBooted]);
 
   const openSkyMenu = useCallback(() => {
     setMoreOpen(false);
+    if (!skyBooted) {
+      setSkyBooted(true);
+      return;
+    }
     const anchor = toolbarBoxRef.current?.querySelector(".lg-toolbar") || null;
     window.dispatchEvent(new CustomEvent("yk:toggle-sky", { detail: { anchor } }));
-  }, []);
+  }, [skyBooted]);
 
   const openMusicSheet = useCallback(() => {
     setMoreOpen(false);
+    setMusicBooted(true);
     (window as any).__bgm?.setOpen?.(true);
   }, []);
 
@@ -634,11 +734,15 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
                 </button>
               </Glass>,
               "spacer",
-              <SegmentedControl
-                key="nav-seg"
+              <TabBar
+                key="nav-tabs"
                 aria-label="页面"
                 value={activeHref}
-                items={mappedItems.map((i) => ({ value: i.value, label: i.label }))}
+                items={mappedItems.map((i) => ({
+                  value: i.value,
+                  label: i.label,
+                  icon: glyph(ICONS[i.icon] || ICONS.posts),
+                }))}
                 onValueChange={navigateTo}
               />,
               "spacer",
@@ -838,10 +942,12 @@ export default function SiteChrome({ siteTitle, navItems, initialPath }: SiteChr
         </>
       )}
 
-      {/* 搜索、天色与背景音乐 Glisse Sheet 抽屉 */}
-      <SearchSheet />
-      <SkySheet />
-      <MusicSheet />
+      {/* 搜索、天色与背景音乐 Glisse Sheet 抽屉（首屏零水合负担，首次唤起时按需异步挂载） */}
+      <Suspense fallback={null}>
+        {searchBooted && <LazySearchSheet initialOpen />}
+        {skyBooted && <LazySkySheet initialOpen />}
+        {musicBooted && <LazyMusicSheet />}
+      </Suspense>
     </>
   );
 }

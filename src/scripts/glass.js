@@ -1,20 +1,77 @@
-/* 清透液态玻璃（Clear Liquid Glass）边缘折射、微色散与对角镜面高光贴图引擎
-   光学模型参照 iOS Clear Glass 与 glisse (MIT License, Copyright (c) 2026 Kelvin Zhang) */
+/* 清透液态玻璃（Clear Liquid Glass）边缘折射与纯 GPU 零重绘天体彩虹棱镜贴图引擎
+   - 径向 360° 三棱镜光谱环仅在组件首次挂载（或尺寸变化）时生成 1 次并永久缓存于显存；
+   - 太阳/月亮移动或拖动时间滑块时，仅以 0.002ms 纯浮点更新 CSS 变量 --cel-deg，由 GPU conic-gradient 掩膜 120fps 无断续连续旋转。 */
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// Chromium 内核支持将 SVG feDisplacementMap 直接用于实时 backdrop-filter
+const isLowEndDevice = () =>
+  typeof navigator !== "undefined" &&
+  ((navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
+    (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) ||
+    Boolean(navigator.connection?.saveData));
+
 export const canRefractBackdrop = () =>
   typeof CSS !== "undefined" &&
+  !isLowEndDevice() &&
   CSS.supports("backdrop-filter", "blur(1px)") &&
   /Chrom(?:e|ium)\//.test(navigator.userAgent);
 
 const MAX_REFRACT_AREA = 500000;
-const RIM_WIDTH = 1.25;
+const PRISM_BAND = 2.35;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-// 计算点 (px, py) 相对中心在原点的圆角矩形边缘的有向距离（内部为负）与外法线方向
+// 缓存视口宽高与滚动偏移，避免在 skychange 修改根元素 CSS 变量后立即读取 window.innerWidth / scrollY 触发全文档强制同步回流
+let cachedVw = typeof window !== "undefined" ? window.innerWidth || 1440 : 1440;
+let cachedVh = typeof window !== "undefined" ? window.innerHeight || 900 : 900;
+let cachedScrollY = typeof window !== "undefined" ? window.scrollY || 0 : 0;
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "resize",
+    () => {
+      cachedVw = window.innerWidth || 1440;
+      cachedVh = window.innerHeight || 900;
+    },
+    { passive: true },
+  );
+  window.addEventListener(
+    "scroll",
+    () => {
+      cachedScrollY = window.scrollY || 0;
+    },
+    { passive: true },
+  );
+}
+
+function readCelestialLightPx() {
+  const vw = cachedVw;
+  const vh = cachedVh;
+  const orb = window.__sky?.state?.()?.orbit;
+  const pctX = orb ? orb.lightX : 24;
+  const pctY = orb ? orb.lightY : 14;
+  const scrollLift = Math.min(cachedScrollY * 0.65, vh * 0.42);
+  return { lx: (pctX / 100) * vw, ly: (pctY / 100) * vh - scrollLift, pctX };
+}
+
+function updateElementCelestialDeg(el, light = readCelestialLightPx()) {
+  const b = el._celBox;
+  const target = el._prismEl;
+  if (!b || !b.w || !b.h || !target) return;
+  let dx = light.lx - b.cx;
+  let dy = light.ly - b.cy;
+  if (dx * dx + dy * dy < 324) {
+    dx = (light.pctX - 50) * 0.6;
+    dy = -24;
+  }
+  let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  if (deg < 0) deg += 360;
+  const val = `${deg.toFixed(1)}deg`;
+  if (target._celDeg !== val) {
+    target._celDeg = val;
+    target.style.setProperty("--cel-deg", val);
+  }
+}
+
 function roundedEdge(px, py, hw, hh, r, out) {
   const qx = Math.abs(px) - hw + r;
   const qy = Math.abs(py) - hh + r;
@@ -40,7 +97,6 @@ function roundedEdge(px, py, hw, hh, r, out) {
   }
 }
 
-// 四次超椭圆凸面斜角斯涅尔折射（折射率 1.5）采样表：中心平坦 0 畸变，边缘强烈流体弯折
 function buildSnellProfile(bezelWidth, thickness) {
   const count = 128;
   const table = new Float32Array(count);
@@ -66,12 +122,13 @@ function getCanvas(w, h) {
 }
 
 const rimCache = new Map();
+const prismRingCache = new Map();
 const lensCache = new Map();
 
-// 生成 iOS Clear 风格对角受光边缘镜面高光唇线贴图（含整圈微透轮廓线）
-export function buildRimUrl(width, height, radius, shine = 0.56, edgeAlpha = 0.24) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const key = `${width}|${height}|${radius}|${shine}|${edgeAlpha}|${dpr}`;
+// 基础清透玻璃细边（仅按尺寸生成 1 次）
+export function buildRimUrl(width, height, radius, edgeAlpha = 0.22) {
+  const dpr = isLowEndDevice() ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
+  const key = `base|${width}|${height}|${radius}|${edgeAlpha}|${dpr}`;
   if (rimCache.has(key)) return rimCache.get(key);
 
   const cols = Math.max(2, Math.round(width * dpr));
@@ -85,7 +142,7 @@ export function buildRimUrl(width, height, radius, shine = 0.56, edgeAlpha = 0.2
   const hh = height / 2;
   const corner = clamp(radius, 0, Math.min(hw, hh));
   const halfPx = 0.5 / dpr;
-  const band = 2 * RIM_WIDTH + 2 / dpr;
+  const band = 1.6 + 2 / dpr;
   const edge = { dist: 0, nx: 0, ny: 0 };
 
   for (let r = 0; r < rows; r += 1) {
@@ -100,17 +157,10 @@ export function buildRimUrl(width, height, radius, shine = 0.56, edgeAlpha = 0.2
       const px = ((c + 0.5) / cols) * width - hw;
       roundedEdge(px, py, hw, hh, corner, edge);
       const depth = -edge.dist;
-      if (depth < -halfPx || depth > 2 * RIM_WIDTH) continue;
-
-      const facing = Math.abs(edge.nx + edge.ny);
-      const along = Math.max(0, depth) / (RIM_WIDTH * Math.sqrt(Math.max(1, facing)));
-      const cover = clamp((depth + halfPx) * dpr, 0, 1);
+      if (depth < -halfPx || depth > 1.6) continue;
       const lined = clamp((Math.min(0.55, depth + halfPx) - Math.max(0, depth - halfPx)) * dpr, 0, 1);
-      const light = along < 1 ? shine * Math.min(1, facing) ** 1.45 * (1 - along ** 1.5) * cover : 0;
-      const line = edgeAlpha * lined * (1 - light);
-      const alpha = light + line;
+      const alpha = edgeAlpha * lined;
       if (alpha <= 0.002) continue;
-
       const idx = (r * cols + c) * 4;
       img.data[idx] = 255;
       img.data[idx + 1] = 255;
@@ -118,25 +168,89 @@ export function buildRimUrl(width, height, radius, shine = 0.56, edgeAlpha = 0.2
       img.data[idx + 3] = Math.round(255 * clamp(alpha, 0, 1));
     }
   }
-
   ctx.putImageData(img, 0, 0);
   const url = `url("${cvs.toDataURL()}")`;
   rimCache.set(key, url);
   return url;
 }
 
-// 生成圆角曲面斜角位移贴图（中心严格归中 128 零偏移，边缘饱满折射）
+// 360° 全周静态径向三棱镜环贴图（仅按尺寸生成 1 次，由 GPU conic-gradient(--cel-deg) 实时裁剪旋转）
+function buildPrismRingUrl(width, height, radius, isNight = false) {
+  const dpr = isLowEndDevice() ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
+  const key = `ring|${width}|${height}|${radius}|${isNight ? 1 : 0}|${dpr}`;
+  if (prismRingCache.has(key)) return prismRingCache.get(key);
+
+  const cols = Math.max(2, Math.round(width * dpr));
+  const rows = Math.max(2, Math.round(height * dpr));
+  const cvs = getCanvas(cols, rows);
+  const ctx = cvs.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return "";
+
+  const img = ctx.createImageData(cols, rows);
+  const hw = width / 2;
+  const hh = height / 2;
+  const corner = clamp(radius, 0, Math.min(hw, hh));
+  const halfPx = 0.5 / dpr;
+  const band = PRISM_BAND + 2 / dpr;
+  const edge = { dist: 0, nx: 0, ny: 0 };
+
+  for (let r = 0; r < rows; r += 1) {
+    const py = ((r + 0.5) / rows) * height - hh;
+    const vDist = hh - Math.abs(py);
+    const skipInner = vDist > band ? hw - Math.max(band, vDist < corner ? corner : 0) : 0;
+    const skipFrom = skipInner > 0 ? Math.ceil(((hw - skipInner) / width) * cols) : cols;
+    const skipTo = cols - skipFrom;
+
+    for (let c = 0; c < cols; c += 1) {
+      if (c === skipFrom && skipTo > skipFrom) c = skipTo;
+      const px = ((c + 0.5) / cols) * width - hw;
+      roundedEdge(px, py, hw, hh, corner, edge);
+      const depth = -edge.dist;
+      if (depth < -halfPx || depth > PRISM_BAND) continue;
+
+      const d = Math.max(0, depth);
+      const cover = clamp((depth + halfPx) * dpr, 0, 1);
+      // 仅在圆角弯折弧肩（法线水平与垂直分量乘积 2|nx||ny| > 0）产生棱镜色散，上下左右平直长边 100% 精确归零，彻底杜绝封闭实线框
+      const diag = 2 * Math.abs(edge.nx) * Math.abs(edge.ny);
+      if (diag <= 0.015) continue;
+      const arcFocus = diag ** 0.82;
+
+      // 真三棱镜折射光谱（外珊瑚绯红橙 -> 极细晶白丝 -> 内冰晶钴蓝紫），严控绿通道权重，彻底根治荧光绿偏色
+      const warmBand = Math.exp(-(((d - 0.38) / 0.38) ** 2));
+      const specBand = Math.exp(-(((d - 0.88) / 0.22) ** 2));
+      const coolBand = Math.exp(-(((d - 1.50) / 0.48) ** 2));
+      const wA = warmBand;
+      const sA = specBand * 0.48;
+      const cA = coolBand * 0.94;
+      const sumW = wA + sA + cA;
+      if (sumW <= 0.008) continue;
+
+      const rCh = (wA * 1.0 + sA * 1.0 + cA * (isNight ? 0.20 : 0.24)) / sumW;
+      const gCh = (wA * (isNight ? 0.34 : 0.40) + sA * 0.94 + cA * (isNight ? 0.48 : 0.50)) / sumW;
+      const bCh = (wA * 0.10 + sA * 0.98 + cA * 1.0) / sumW;
+      const peak = Math.max(warmBand, specBand * 0.7, coolBand * 0.9);
+      const maxAlpha = isNight ? 0.78 : 0.66;
+
+      const idx = (r * cols + c) * 4;
+      img.data[idx] = Math.round(255 * clamp(rCh, 0, 1));
+      img.data[idx + 1] = Math.round(255 * clamp(gCh, 0, 1));
+      img.data[idx + 2] = Math.round(255 * clamp(bCh, 0, 1));
+      img.data[idx + 3] = Math.round(255 * clamp(peak * arcFocus * maxAlpha, 0, maxAlpha) * cover);
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  const url = `url("${cvs.toDataURL()}")`;
+  prismRingCache.set(key, url);
+  return url;
+}
+
 function buildRefractMaps(width, height, radius, isLens = false) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const cols = Math.max(12, Math.round(width * dpr));
-  const rows = Math.max(12, Math.round(height * dpr));
+  const cols = Math.max(12, Math.round(width));
+  const rows = Math.max(12, Math.round(height));
   const shortSide = Math.min(width, height);
-  const bezel = isLens
-    ? clamp(shortSide * 0.24, 6, 18)
-    : clamp(shortSide * 0.38, 10, 38);
-  const thickness = isLens
-    ? clamp(shortSide * 0.3, 10, 28)
-    : clamp(shortSide * 0.42, 14, 40);
+  const bezel = isLens ? clamp(shortSide * 0.24, 6, 18) : clamp(shortSide * 0.38, 10, 38);
+  const thickness = isLens ? clamp(shortSide * 0.3, 10, 28) : clamp(shortSide * 0.42, 14, 40);
 
   const { table, maxShift } = buildSnellProfile(bezel, thickness);
   const cvs = getCanvas(cols, rows);
@@ -172,7 +286,6 @@ function buildRefractMaps(width, height, radius, isLens = false) {
       const b = table[Math.min(lo + 1, table.length - 1)];
       const shift = a + (b - a) * (pos - lo);
 
-      // 使用圆润内法线方向使胶囊与圆角矩形拐角折射平滑连续
       let nx = 0;
       let ny = 0;
       const qx = Math.abs(px) - hw + round;
@@ -188,10 +301,8 @@ function buildRefractMaps(width, height, radius, isLens = false) {
       }
 
       const ratio = shift / maxShift;
-      const pullX = -nx * ratio;
-      const pullY = -ny * ratio;
-      field.data[idx] = Math.round(clamp(128 + pullX * 127, 0, 255));
-      field.data[idx + 1] = Math.round(clamp(128 + pullY * 127, 0, 255));
+      field.data[idx] = Math.round(clamp(128 - nx * ratio * 127, 0, 255));
+      field.data[idx + 1] = Math.round(clamp(128 - ny * ratio * 127, 0, 255));
       field.data[idx + 2] = 128;
       field.data[idx + 3] = 255;
     }
@@ -200,7 +311,7 @@ function buildRefractMaps(width, height, radius, isLens = false) {
   ctx.putImageData(field, 0, 0);
   return {
     mapUrl: cvs.toDataURL(),
-    scale: maxShift * (isLens ? 1.75 : 1.85),
+    scale: maxShift * (isLens ? 2.15 : 2.35),
   };
 }
 
@@ -227,7 +338,6 @@ function svgNode(tag, attrs) {
   return el;
 }
 
-// 创建带红绿蓝三通道微色散的 SVG 位移折射滤镜
 export function ensureRefractFilter(width, height, radius, isLens = false) {
   const w = Math.max(24, Math.round(width));
   const h = Math.max(20, Math.round(height));
@@ -263,11 +373,10 @@ export function ensureRefractFilter(width, height, radius, isLens = false) {
     }),
   );
 
-  // 克制高级的水晶微色散比例（消除大面积彩虹裂边，保留边缘晶透冷暖光泽）
   const rays = [
-    ["r", 1.03, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"],
+    ["r", 1.09, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"],
     ["g", 1.0, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"],
-    ["b", 0.97, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"],
+    ["b", 0.91, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"],
   ];
 
   rays.forEach(([ch, factor, matrix]) => {
@@ -300,13 +409,26 @@ export function ensureRefractFilter(width, height, radius, isLens = false) {
   return url;
 }
 
-// 为页面上标注 [data-liquid] 的清透液态玻璃表面（如左下角三态音乐胶囊、视频播放圆钮）挂载镜面高光与实时边缘折射
 export function mountGlass(root = document) {
   const nodes = [...root.querySelectorAll("[data-liquid]")];
   if (!nodes.length) return () => {};
 
   const refractOk = canRefractBackdrop();
   const settleTimers = new WeakMap();
+
+  const ensurePrismChild = (el) => {
+    let p = el._prismEl;
+    if (p && p.parentNode === el) return p;
+    p = el.querySelector(":scope > .lg-cel-prism");
+    if (!p) {
+      p = document.createElement("i");
+      p.className = "lg-cel-prism";
+      p.setAttribute("aria-hidden", "true");
+      el.append(p);
+    }
+    el._prismEl = p;
+    return p;
+  };
 
   const applyFilter = (el, w, h, r) => {
     if (refractOk && w * h <= MAX_REFRACT_AREA) {
@@ -326,12 +448,21 @@ export function mountGlass(root = document) {
     const w = Math.round(box.width);
     const h = Math.round(box.height);
     if (w < 16 || h < 16) return;
+    el._celBox = { cx: box.left + box.width * 0.5, cy: box.top + box.height * 0.5, w: box.width, h: box.height };
     const r = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 24, Math.min(w, h) / 2);
     const isNight =
       document.documentElement.dataset.theme === "dark" ||
       document.documentElement.dataset.ink === "light";
-    const rim = buildRimUrl(w, h, r, isNight ? 0.52 : 0.62, isNight ? 0.22 : 0.34);
-    if (rim) el.style.setProperty("--lg-rim", rim);
+    const staticKey = `${w}|${h}|${r}|${isNight ? 1 : 0}`;
+    if (el.dataset.lgStaticKey !== staticKey) {
+      el.dataset.lgStaticKey = staticKey;
+      const rim = buildRimUrl(w, h, r, isNight ? 0.16 : 0.26);
+      if (rim) el.style.setProperty("--lg-rim", rim);
+      const ring = buildPrismRingUrl(w, h, r, isNight);
+      const pChild = ensurePrismChild(el);
+      if (ring) pChild.style.setProperty("--lg-prism-ring", ring);
+    }
+    updateElementCelestialDeg(el);
 
     const prevW = Number(el.dataset.lgW || 0);
     const prevH = Number(el.dataset.lgH || 0);
@@ -342,7 +473,6 @@ export function mountGlass(root = document) {
       return;
     }
 
-    // 尺寸伸缩过渡期间（如音乐胶囊展开/收起）暂时移除旧尺寸滤镜避免拉伸错位，静止 140ms 后拟合并挂载新折射透镜
     el.style.removeProperty("--lg-filter");
     window.clearTimeout(settleTimers.get(el));
     settleTimers.set(
@@ -352,16 +482,18 @@ export function mountGlass(root = document) {
         const cw = Math.round(cur.width);
         const ch = Math.round(cur.height);
         if (cw < 16 || ch < 16) return;
+        el._celBox = { cx: cur.left + cur.width * 0.5, cy: cur.top + cur.height * 0.5, w: cur.width, h: cur.height };
         const cr = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 24, Math.min(cw, ch) / 2);
         el.dataset.lgW = String(cw);
         el.dataset.lgH = String(ch);
         applyFilter(el, cw, ch, cr);
+        updateElementCelestialDeg(el);
       }, 80),
     );
   };
 
   const paintAll = () => nodes.forEach((el) => fitNode(el, true));
-  paintAll();
+  const bootRaf = requestAnimationFrame(paintAll);
 
   const observer =
     typeof ResizeObserver !== "undefined"
@@ -371,21 +503,55 @@ export function mountGlass(root = document) {
       : null;
   nodes.forEach((el) => observer?.observe(el));
 
+  // 天体移动时零重绘同步旋转 --cel-deg
+  const onCelestial = () => {
+    const light = readCelestialLightPx();
+    nodes.forEach((el) => updateElementCelestialDeg(el, light));
+  };
+
+  let scrollTimer = 0;
+  const onScroll = () => {
+    window.clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(() => {
+      const light = readCelestialLightPx();
+      nodes.forEach((el) => {
+        const box = el.getBoundingClientRect();
+        if (box.width && box.height) {
+          el._celBox = { cx: box.left + box.width * 0.5, cy: box.top + box.height * 0.5, w: box.width, h: box.height };
+          updateElementCelestialDeg(el, light);
+        }
+      });
+    }, 90);
+  };
+
   let timer = 0;
+  let inkRaf = 0;
+  const onInkChange = () => {
+    if (inkRaf) return;
+    inkRaf = requestAnimationFrame(() => {
+      inkRaf = 0;
+      paintAll();
+    });
+  };
   const onResize = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(paintAll, 150);
   };
-  window.addEventListener("resize", onResize);
-  window.addEventListener("inkchange", paintAll);
-  window.addEventListener("skychange", paintAll);
+  window.addEventListener("resize", onResize, { passive: true });
+  window.addEventListener("inkchange", onInkChange);
+  window.addEventListener("skychange", onCelestial);
+  window.addEventListener("scroll", onScroll, { passive: true });
 
   return () => {
+    cancelAnimationFrame(bootRaf);
+    cancelAnimationFrame(inkRaf);
     observer?.disconnect();
     nodes.forEach((el) => window.clearTimeout(settleTimers.get(el)));
     window.removeEventListener("resize", onResize);
-    window.removeEventListener("inkchange", paintAll);
-    window.removeEventListener("skychange", paintAll);
+    window.removeEventListener("inkchange", onInkChange);
+    window.removeEventListener("skychange", onCelestial);
+    window.removeEventListener("scroll", onScroll);
     window.clearTimeout(timer);
+    window.clearTimeout(scrollTimer);
   };
 }

@@ -557,5 +557,14 @@ function bootUi() {
   unmountGlass = mountGlass();
 }
 
+let hasSwapped = false;
+document.addEventListener("astro:before-swap", () => {
+  hasSwapped = true;
+});
+
 bootUi();
-document.addEventListener("astro:page-load", bootUi);
+document.addEventListener("astro:page-load", () => {
+  if (!hasSwapped) return;
+  hasSwapped = false;
+  bootUi();
+});

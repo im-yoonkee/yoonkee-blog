@@ -1,3 +1,4 @@
+import { navigate } from "astro:transitions/client";
 import { SearchField, Sheet } from "glisse";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { translateTerm, useSiteLang } from "../lib/i18n";
@@ -17,17 +18,17 @@ function snippet(text: string, q: string) {
 }
 
 function goHref(url: string) {
-  import("astro:transitions/client")
-    .then((mod) => mod.navigate(url))
-    .catch(() => {
-      window.location.href = url;
-    });
+  try {
+    navigate(url);
+  } catch {
+    window.location.href = url;
+  }
 }
 
 /** 搜索抽屉。由 `yk:open-search` 事件、页面触发钮或 ⌘K 打开；高度随内容自适应，软键盘弹出时整张 sheet 跟着抬起。 */
-export default function SearchSheet() {
+export default function SearchSheet({ initialOpen = false }: { initialOpen?: boolean }) {
   const [lang] = useSiteLang();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [q, setQ] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const sheetRef = useRef<HTMLDialogElement>(null);

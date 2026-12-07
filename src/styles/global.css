@@ -92,61 +92,6 @@
   inherits: true;
   initial-value: 0;
 }
-@property --ink {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #1c1916;
-}
-@property --ink-soft {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #3e382f;
-}
-@property --ink-faint {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #5a534a;
-}
-@property --btn-bg {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #1c1916;
-}
-@property --btn-fg {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #fbf7f2;
-}
-@property --paper {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(238, 236, 231, 0.82);
-}
-@property --paper-strong {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(240, 238, 233, 0.93);
-}
-@property --stroke {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(28, 25, 22, 0.085);
-}
-@property --stroke-strong {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(28, 25, 22, 0.14);
-}
-@property --nav-bg {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(240, 239, 235, 0.62);
-}
-@property --nav-pill {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(245, 244, 240, 0.88);
-}
 
 :root {
   --sans: "Figtree", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -209,97 +154,157 @@ html[data-ink="light"] {
   color-scheme: dark;
 }
 
-/* ──── 全站 iOS Clear Liquid Glass 光学令牌体系（中心清澈见底 + 边缘强曲面折射与对角镜面唇线） ──── */
+/* ──── 全站 iOS Clear Liquid Glass 光学令牌体系（中心清澈见底 + 边缘强曲面流体弯折与微棱镜色散彩边） ──── */
 html:not(.is-notion):not([data-theme="dark"]) {
   --lg-fill: #006be6;
-  --lg-muted: rgba(28, 28, 34, 0.78);
-  --lg-glass: rgba(255, 255, 255, 0.13);
-  --lg-glass-active: rgba(255, 255, 255, 0.25);
-  --lg-glass-clear: rgba(255, 255, 255, 0.11);
-  --lg-glass-clear-active: rgba(255, 255, 255, 0.24);
-  --lg-field-glass: rgba(255, 255, 255, 0.12);
-  --lg-field-glass-active: rgba(255, 255, 255, 0.24);
-  --lg-field-saturate: 1.65;
-  --lg-field-gain: 1.04;
-  --lg-saturate: 1.6;
-  --lg-gain: 1.03;
-  --lg-edge: rgba(255, 255, 255, 0.20);
-  --lg-field-outline: rgba(255, 255, 255, 0.16);
-  --lg-field-shade: rgba(15, 23, 42, 0.05);
-  --lg-field-inner: rgba(255, 255, 255, 0.08);
-  --lg-rim-shine: 0.28;
-  --lg-field-shine: 0.28;
-  --lg-drop: rgba(15, 23, 42, 0.09);
-  --lg-shadow: rgba(15, 23, 42, 0.13);
-  --lg-selection: rgba(255, 255, 255, 0.34);
-  --lg-tab-selection: rgba(255, 255, 255, 0.32);
+  --lg-muted: rgba(24, 26, 34, 0.80);
+  --lg-glass: rgba(255, 255, 255, 0.065);
+  --lg-glass-active: rgba(255, 255, 255, 0.18);
+  --lg-glass-clear: rgba(255, 255, 255, 0.055);
+  --lg-glass-clear-active: rgba(255, 255, 255, 0.18);
+  --lg-field-glass: rgba(255, 255, 255, 0.06);
+  --lg-field-glass-active: rgba(255, 255, 255, 0.18);
+  --lg-field-saturate: 1.85;
+  --lg-field-gain: 1.05;
+  --lg-saturate: 1.8;
+  --lg-gain: 1.04;
+  --lg-edge: rgba(255, 255, 255, 0.14);
+  --lg-field-outline: rgba(255, 255, 255, 0.12);
+  --lg-field-shade: rgba(15, 23, 42, 0.06);
+  --lg-field-inner: rgba(255, 255, 255, 0.06);
+  --lg-rim-shine: 0.48;
+  --lg-field-shine: 0.48;
+  --lg-drop: rgba(15, 23, 42, 0.10);
+  --lg-shadow: rgba(15, 23, 42, 0.14);
+  --lg-selection: rgba(255, 255, 255, 0.22);
+  --lg-tab-selection: rgba(255, 255, 255, 0.20);
   --lg-tab-well: transparent;
-  --lg-lens: rgba(255, 255, 255, 0.08);
-  --lg-lens-drop: rgba(12, 24, 48, 0.20);
-  --lg-segment-lens: rgba(255, 255, 255, 0.18);
-  --lg-segment-track: rgba(255, 255, 255, 0.04);
-  --lg-segment-thumb: rgba(255, 255, 255, 0.42);
-  --lg-within: rgba(255, 255, 255, 0.2);
-  --lg-within-active: rgba(255, 255, 255, 0.32);
+  --lg-lens: rgba(255, 255, 255, 0.03);
+  --lg-lens-drop: rgba(12, 24, 48, 0.18);
+  --lg-segment-lens: rgba(255, 255, 255, 0.12);
+  --lg-segment-track: rgba(255, 255, 255, 0.02);
+  --lg-segment-thumb: rgba(255, 255, 255, 0.22);
+  --lg-within: rgba(255, 255, 255, 0.16);
+  --lg-within-active: rgba(255, 255, 255, 0.28);
   --yk-clear-bezel-shadow:
-    inset 0 0.75px 1px rgba(255, 255, 255, 0.34),
-    inset 0 -0.5px 1px rgba(255, 255, 255, 0.10),
-    0 8px 24px -5px rgba(15, 23, 42, 0.10);
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.42),
+    inset 0 -0.75px 1.2px rgba(255, 255, 255, 0.16),
+    0 0 0 0.5px rgba(15, 28, 52, 0.055),
+    0 10px 28px -6px rgba(15, 23, 42, 0.13);
   --yk-clear-pill-shadow:
-    inset 0 0.75px 1px rgba(255, 255, 255, 0.42),
-    inset 0 -0.5px 1px rgba(255, 255, 255, 0.12),
-    0 2px 8px rgba(15, 23, 42, 0.06);
-  --yk-clear-text-guard: 0 0.5px 6px rgba(255, 255, 255, 0.58);
-  --yk-clear-icon-guard: drop-shadow(0 0.5px 3px rgba(255, 255, 255, 0.45));
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.56),
+    inset 0 -0.75px 1.2px rgba(255, 255, 255, 0.22),
+    inset 0 0 8px rgba(255, 255, 255, 0.12),
+    0 2px 8px rgba(15, 23, 42, 0.07);
+  --yk-clear-text-guard: 0 0.5px 6px rgba(255, 255, 255, 0.62);
+  --yk-clear-icon-guard: drop-shadow(0 0.5px 3px rgba(255, 255, 255, 0.48));
 }
 html:not(.is-notion)[data-theme="dark"] {
   --lg-fill: #47a3ff;
-  --lg-muted: rgba(235, 240, 252, 0.72);
-  --lg-glass: rgba(14, 22, 38, 0.16);
+  --lg-muted: rgba(235, 240, 252, 0.74);
+  --lg-glass: rgba(12, 20, 36, 0.11);
   --lg-glass-active: rgba(255, 255, 255, 0.14);
-  --lg-glass-clear: rgba(255, 255, 255, 0.05);
-  --lg-glass-clear-active: rgba(255, 255, 255, 0.14);
-  --lg-field-glass: rgba(255, 255, 255, 0.05);
+  --lg-glass-clear: rgba(255, 255, 255, 0.035);
+  --lg-glass-clear-active: rgba(255, 255, 255, 0.13);
+  --lg-field-glass: rgba(12, 20, 36, 0.10);
   --lg-field-glass-active: rgba(255, 255, 255, 0.13);
-  --lg-field-saturate: 1.65;
-  --lg-field-gain: 1.06;
-  --lg-saturate: 1.6;
-  --lg-gain: 1.05;
-  --lg-edge: rgba(255, 255, 255, 0.05);
-  --lg-field-outline: rgba(255, 255, 255, 0.04);
-  --lg-field-shade: rgba(0, 0, 0, 0.22);
-  --lg-field-inner: rgba(185, 215, 255, 0.03);
-  --lg-rim-shine: 0.085;
-  --lg-field-shine: 0.085;
-  --lg-drop: rgba(0, 0, 0, 0.30);
-  --lg-shadow: rgba(0, 0, 0, 0.44);
-  --lg-selection: rgba(255, 255, 255, 0.11);
-  --lg-tab-selection: rgba(255, 255, 255, 0.10);
+  --lg-field-saturate: 1.8;
+  --lg-field-gain: 1.07;
+  --lg-saturate: 1.75;
+  --lg-gain: 1.06;
+  --lg-edge: rgba(255, 255, 255, 0.06);
+  --lg-field-outline: rgba(255, 255, 255, 0.05);
+  --lg-field-shade: rgba(0, 0, 0, 0.24);
+  --lg-field-inner: rgba(175, 220, 255, 0.035);
+  --lg-rim-shine: 0.19;
+  --lg-field-shine: 0.19;
+  --lg-drop: rgba(0, 0, 0, 0.32);
+  --lg-shadow: rgba(0, 0, 0, 0.46);
+  --lg-selection: rgba(255, 255, 255, 0.10);
+  --lg-tab-selection: rgba(255, 255, 255, 0.09);
   --lg-tab-well: transparent;
-  --lg-lens: rgba(255, 255, 255, 0.08);
+  --lg-lens: rgba(255, 255, 255, 0.025);
   --lg-lens-drop: rgba(0, 0, 0, 0.36);
   --lg-segment-track: transparent;
-  --lg-segment-thumb: rgba(255, 255, 255, 0.12);
+  --lg-segment-thumb: rgba(255, 255, 255, 0.10);
   --lg-within: rgba(255, 255, 255, 0.08);
   --lg-within-active: rgba(255, 255, 255, 0.15);
   --yk-clear-bezel-shadow:
-    inset 0 0.75px 1px rgba(255, 255, 255, 0.08),
-    inset 0 -0.5px 1px rgba(255, 255, 255, 0.025),
-    0 10px 28px -4px rgba(0, 0, 0, 0.38);
+    inset 0 0.85px 1.2px rgba(255, 255, 255, 0.14),
+    inset 0 -0.65px 1.2px rgba(255, 255, 255, 0.06),
+    0 12px 30px -4px rgba(0, 0, 0, 0.40);
   --yk-clear-pill-shadow:
-    inset 0 0.75px 1px rgba(255, 255, 255, 0.10),
-    inset 0 -0.5px 1px rgba(255, 255, 255, 0.03),
-    0 2px 8px rgba(0, 0, 0, 0.20);
-  --yk-clear-text-guard: 0 1px 7px rgba(4, 8, 20, 0.58);
-  --yk-clear-icon-guard: drop-shadow(0 1px 4px rgba(4, 8, 20, 0.5));
+    inset 0 0.85px 1.2px rgba(255, 255, 255, 0.20),
+    inset 0 -0.65px 1.2px rgba(255, 255, 255, 0.08),
+    0 2px 9px rgba(0, 0, 0, 0.24);
+  --yk-clear-text-guard: 0 1px 7px rgba(4, 8, 20, 0.62);
+  --yk-clear-icon-guard: drop-shadow(0 1px 4px rgba(4, 8, 20, 0.54));
 }
 
-/* 统一激活 Glisse 全组件 Clear 级超低中心模糊、丝滑圆角斜面透镜折射与四角立体镜面唇线（排除动态抬起透镜 .lg-tab-lens） */
+/* 统一激活 Glisse 全组件（含所有 Sheet 抽屉与悬浮胶囊）真 Clear 水晶低雾中心 + 强圆角斜面流体折射与纯 GPU 天体光源三棱镜色散光边 */
 html:not(.is-notion) .lg-glass:not(.lg-tab-lens) {
-  --lg-blur: 1.1px;
-  --lg-glass-bend: 2.25;
-  --lg-glass-dispersion: 0.28;
+  --lg-blur: 0.55px;
+  --lg-glass-bend: 2.95;
+  --lg-glass-dispersion: 1.45;
   --lg-rim-lit: corner;
+  --lg-prism: 1;
+}
+/* 声明 --cel-deg 为非继承角度属性：阻断向子孙 DOM 树传播样式失效，并启用 Chromium 原生角度类型快速通道 */
+@property --cel-deg {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 315deg;
+}
+/* 纯 GPU 零重绘天体彩虹棱镜折射层：仅在迎光圆角月牙弧肩显现清透的红橙—冰蓝折射微光，切线与直边彻底消隐归零 */
+.lg-cel-prism {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--lg-prism-ring, none) 0 0 / 100% 100% no-repeat;
+  -webkit-mask-image: conic-gradient(
+    from var(--cel-deg, 315deg) at 50% 50%,
+    rgba(0, 0, 0, 1) 0deg,
+    rgba(0, 0, 0, 0.88) 48deg,
+    rgba(0, 0, 0, 0.64) 82deg,
+    rgba(0, 0, 0, 0.05) 118deg,
+    rgba(0, 0, 0, 0.16) 150deg,
+    rgba(0, 0, 0, 0.44) 180deg,
+    rgba(0, 0, 0, 0.16) 210deg,
+    rgba(0, 0, 0, 0.05) 242deg,
+    rgba(0, 0, 0, 0.64) 278deg,
+    rgba(0, 0, 0, 0.88) 312deg,
+    rgba(0, 0, 0, 1) 360deg
+  );
+  mask-image: conic-gradient(
+    from var(--cel-deg, 315deg) at 50% 50%,
+    rgba(0, 0, 0, 1) 0deg,
+    rgba(0, 0, 0, 0.88) 48deg,
+    rgba(0, 0, 0, 0.64) 82deg,
+    rgba(0, 0, 0, 0.05) 118deg,
+    rgba(0, 0, 0, 0.16) 150deg,
+    rgba(0, 0, 0, 0.44) 180deg,
+    rgba(0, 0, 0, 0.16) 210deg,
+    rgba(0, 0, 0, 0.05) 242deg,
+    rgba(0, 0, 0, 0.64) 278deg,
+    rgba(0, 0, 0, 0.88) 312deg,
+    rgba(0, 0, 0, 1) 360deg
+  );
+}
+/* 悬浮于滚动正文上方的顶栏/底栏主导航胶囊采用 1.5px 黄金水滴景深：
+   圆角斜面依然产生鲜明丝滑的流体扭曲与冰青/琥珀色散，同时柔化胶囊正中央穿过的细碎文字以护航标签可读性 */
+html:not(.is-notion) :is(.yk-toolbar-host, .yk-tabbar-host, .yk-search-fab, .yk-more-fab) .lg-glass:not(.lg-tab-lens) {
+  --lg-blur: 1.5px;
+  --lg-glass: rgba(255, 255, 255, 0.11);
+  --lg-field-glass: rgba(255, 255, 255, 0.11);
+  --lg-glass-clear: rgba(255, 255, 255, 0.10);
+}
+html:not(.is-notion)[data-theme="dark"] :is(.yk-toolbar-host, .yk-tabbar-host, .yk-search-fab, .yk-more-fab) .lg-glass:not(.lg-tab-lens) {
+  --lg-blur: 1.6px;
+  --lg-glass: rgba(12, 20, 36, 0.18);
+  --lg-field-glass: rgba(12, 20, 36, 0.18);
+  --lg-glass-clear: rgba(12, 20, 36, 0.16);
 }
 html:not(.is-notion) :is(.lg-tab-bar, .lg-segmented) > .lg-tab-bar-glass,
 html:not(.is-notion) :is(.lg-button:not([data-variant="filled"]), .lg-input, .lg-toolbar-group).lg-glass {
@@ -322,37 +327,12 @@ html:not(.is-notion) :is(.lg-toolbar-item > svg, .yk-more-fab__icon svg, .yk-sea
   filter: var(--yk-clear-icon-guard);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html.sky-live {
-    transition:
-      --sky-zenith 0.45s linear,
-      --sky-mid 0.45s linear,
-      --sky-horizon 0.45s linear,
-      --sun-a 0.45s linear,
-      --wash-a 0.45s linear,
-      --orb-tint-a 0.45s linear,
-      --sun-x 0.45s linear,
-      --sun-y 0.45s linear,
-      --ink 0.45s linear,
-      --ink-soft 0.45s linear,
-      --ink-faint 0.45s linear,
-      --btn-bg 0.45s linear,
-      --btn-fg 0.45s linear,
-      --paper 0.45s linear,
-      --paper-strong 0.45s linear,
-      --stroke 0.45s linear,
-      --stroke-strong 0.45s linear,
-      --nav-bg 0.45s linear,
-      --nav-pill 0.45s linear;
-  }
-}
-
 *,
 *::before,
 *::after { box-sizing: border-box; }
 
 /* 全局隐藏右侧及内部浏览器原生滚动条与预留白槽；关闭全局 smooth scroll 以防切页回滚顶部产生滑行抖动；
-   关闭 root 全屏 View Transition 位图快照，避免持久化液态玻璃导航栏、天体与小猫在切页时出现双层重影闪烁 */
+   关闭 root 全屏 View Transition 位图快照，仅对正文容器执行极轻量 75ms 合成层淡入，保证低配设备秒切零掉帧 */
 :root {
   view-transition-name: none;
 }
@@ -366,11 +346,11 @@ html:not(.is-notion) {
 }
 @media (prefers-reduced-motion: no-preference) {
   html.yk-navigating main#content {
-    animation: yk-page-fade 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: yk-page-fade 75ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 @keyframes yk-page-fade {
-  from { opacity: 0.42; }
+  from { opacity: 0.68; }
   to { opacity: 1; }
 }
 * {
@@ -389,7 +369,7 @@ html.lightbox-lock { overflow: hidden; }
 body {
   margin: 0;
   min-height: 100vh;
-  padding: 116px 0 calc(72px + env(safe-area-inset-bottom, 0px));
+  padding: 124px 0 calc(72px + env(safe-area-inset-bottom, 0px));
   font-family: var(--sans);
   font-size: 17px;
   line-height: 1.7;
@@ -493,6 +473,10 @@ body { overflow-x: clip; min-height: 100dvh; }
       transparent 68%
     );
 }
+/* 正午无低仰角霞光时直接休眠整层全屏双渐变，减少低配显卡 Overdraw */
+html[data-sky-wash="0"] .sky-horizon-wash {
+  display: none;
+}
 /* 主光源真实大气散射光场：圆心 100% 锚定当前当值的太阳或月亮几何中心 */
 .sky-sun {
   position: absolute;
@@ -536,7 +520,7 @@ body { overflow-x: clip; min-height: 100dvh; }
   margin-inline: auto;
 }
 
-/* ──── 视口上下边缘双阶梯渐进模糊与 OKLab 实时天色柔化过渡带（防止正文滚入导航栏区域导致观感杂乱） ──── */
+/* ──── 视口上下极轻柔天际过渡带（绝不糊死导航栏下方背景，让滚动的文字与卡片清晰穿过 Clear 玻璃边缘产生真实的流体曲面折射扭曲） ──── */
 .yk-edge-guard {
   position: fixed;
   left: 0;
@@ -544,60 +528,50 @@ body { overflow-x: clip; min-height: 100dvh; }
   z-index: 32;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.28s var(--ease-out);
+  transition: opacity 0.24s var(--ease-out);
 }
 .yk-edge-guard[data-active="1"] {
   opacity: 1;
 }
 .yk-edge-guard--top {
   top: calc(-1 * env(safe-area-inset-top, 0px));
-  height: calc(env(safe-area-inset-top, 0px) + 96px);
+  height: calc(env(safe-area-inset-top, 0px) + 46px);
 }
 .yk-edge-guard--bottom {
   bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
-  height: calc(env(safe-area-inset-bottom, 0px) + 88px);
+  height: calc(env(safe-area-inset-bottom, 0px) + 52px);
 }
-.yk-edge-blur,
+.yk-edge-blur {
+  display: none;
+}
 .yk-edge-wash {
   position: absolute;
   inset: 0;
   display: block;
 }
-.yk-edge-blur {
-  -webkit-backdrop-filter: blur(9px);
-  backdrop-filter: blur(9px);
-}
-.yk-edge-guard--top .yk-edge-blur {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 44%, transparent 94%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 44%, transparent 94%);
-}
-.yk-edge-guard--bottom .yk-edge-blur {
-  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.72) 44%, transparent 94%);
-  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.72) 44%, transparent 94%);
-}
-/* 在 OKLab 感知均匀色彩空间与当前实时天顶/地平线色无缝混合，杜绝任何灰色断层 */
+/* 仅在视口最贴边 46px 做轻透天色渐隐，零额外全宽 backdrop-filter 图层开销，且完整释放液态玻璃下方的流动折射画面 */
 .yk-edge-guard--top .yk-edge-wash {
   background: linear-gradient(
     to bottom in oklab,
-    color-mix(in oklab, var(--sky-zenith) 82%, transparent) 0%,
-    color-mix(in oklab, var(--sky-zenith) 40%, transparent) 52%,
+    color-mix(in oklab, var(--sky-zenith) 42%, transparent) 0%,
+    color-mix(in oklab, var(--sky-zenith) 12%, transparent) 58%,
     transparent 100%
   );
 }
 .yk-edge-guard--bottom .yk-edge-wash {
   background: linear-gradient(
     to top in oklab,
-    color-mix(in oklab, var(--sky-horizon) 82%, transparent) 0%,
-    color-mix(in oklab, var(--sky-horizon) 38%, transparent) 52%,
+    color-mix(in oklab, var(--sky-horizon) 42%, transparent) 0%,
+    color-mix(in oklab, var(--sky-horizon) 12%, transparent) 58%,
     transparent 100%
   );
 }
 @media (max-width: 767px) {
   .yk-edge-guard--top {
-    height: calc(env(safe-area-inset-top, 0px) + 74px);
+    height: calc(env(safe-area-inset-top, 0px) + 38px);
   }
   .yk-edge-guard--bottom {
-    height: calc(env(safe-area-inset-bottom, 0px) + 106px);
+    height: calc(env(safe-area-inset-bottom, 0px) + 58px);
   }
 }
 @media (prefers-contrast: more) {
@@ -638,6 +612,18 @@ body { overflow-x: clip; min-height: 100dvh; }
   align-items: center;
   height: 44px;
   border-radius: 22px;
+  transition: transform 0.36s var(--spring-out), background-color 0.2s var(--ease-out);
+}
+/* 桌面顶栏三大玻璃体悬停流体张力微膨胀（Fluid Swell），拖动水滴透镜期间锁定轨道避免移出边界时缩放跳动 */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .yk-toolbar-brand-glass.lg-glass:hover,
+  .yk-toolbar-host .lg-tab-bar:not([data-lensing]):hover,
+  .yk-toolbar-host .lg-toolbar-group:hover {
+    transform: scale(1.022);
+  }
+  .yk-toolbar-host :is(.lg-tab-bar, .lg-toolbar-group) {
+    transition: transform 0.36s var(--spring-out);
+  }
 }
 .yk-toolbar-brand {
   position: relative;
@@ -650,56 +636,66 @@ body { overflow-x: clip; min-height: 100dvh; }
   background: transparent;
   color: inherit;
   font-family: var(--sans);
-  font-size: 18px;
+  font-size: 15.5px;
   font-weight: 650;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.022em;
   padding: 0 15px 0 13px;
-  height: 44px;
-  border-radius: 22px;
+  height: 46px;
+  border-radius: 23px;
   cursor: var(--yk-cur-pointer, pointer);
   white-space: nowrap;
 }
 .yk-toolbar-cloud {
   display: inline-grid;
   place-items: center;
-  width: 21px;
-  height: 21px;
+  width: 19px;
+  height: 19px;
   flex: none;
 }
 .yk-toolbar-cloud svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   filter: var(--yk-clear-icon-guard);
 }
-/* 桌面端顶栏升级为 44px 黄金比例；收敛垂直放大余量使拖动水滴稳居 44px 胶囊轨道内唇线，杜绝边角越界 */
-.yk-toolbar-host .lg-segmented {
-  --lg-control-size: 44px;
-  --lg-tab-width: 96px;
-  --lg-thumb-inset: 3px;
-  --lg-lens-grow-x: 16px;
-  --lg-lens-grow-y: 4px;
+/* 桌面端顶部三大液态玻璃胶囊（左品牌、中“图标+文字”导航、右工具组）100% 严格统一为精致紧凑的 46px 等高、23px 圆角与 18px 图标规格 */
+.yk-toolbar-host .lg-tab-bar[data-icons] {
+  --lg-tab-width: 58px;
+  --lg-tab-height: 40px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 20px;
+  --lg-lens-grow-y: 16px;
 }
-.yk-toolbar-host .lg-segmented :is(.lg-tab, .lg-tab-copy) {
-  font-size: 15px;
+.yk-toolbar-host .lg-tab-bar[data-icons] .lg-tab-icon > svg {
+  width: 18px;
+  height: 18px;
 }
-.yk-toolbar-host .lg-toolbar-group {
-  height: 44px;
-  gap: 4px;
+.yk-toolbar-host .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) {
+  font-size: 11px;
+  gap: 1px;
+}
+.yk-toolbar-host .lg-toolbar-group.lg-glass {
+  height: 46px;
+  gap: 3px;
   padding: 0 5px;
-  border-radius: 22px;
+  border-radius: 23px;
+}
+.yk-toolbar-brand-glass.lg-glass,
+.yk-toolbar-brand {
+  height: 46px;
+  border-radius: 23px;
 }
 .yk-toolbar-host .lg-toolbar-item {
-  min-width: 38px;
-  height: 34px;
-  border-radius: 17px;
+  min-width: 36px;
+  height: 36px;
+  border-radius: 18px;
 }
 .yk-toolbar-host .lg-toolbar-item > svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
-@media (min-width: 768px) and (max-width: 960px) {
-  .yk-toolbar-host .lg-segmented {
-    --lg-tab-width: 80px;
+@media (min-width: 768px) and (max-width: 920px) {
+  .yk-toolbar-host .lg-tab-bar[data-icons] {
+    --lg-tab-width: 52px;
   }
 }
 
@@ -709,39 +705,84 @@ body { overflow-x: clip; min-height: 100dvh; }
   left: 16px;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
-/* 图标标签 + 右下 60px 等高搜索圆钮动态等分，左右边距 16px、中间间距 10px 对称排布，兼容最窄 320px 屏幕 */
+/* 手机端图标标签 + 右下 54px 等高搜索圆钮精致等分排布，兼容最窄 320px 屏幕 */
 :root {
-  --yk-m-tab-w: min(72px, calc((100vw - 32px - 60px - 10px - 8px) / var(--yk-m-tabs, 5)));
+  --yk-m-tab-w: min(66px, calc((100vw - 32px - 54px - 10px - 8px) / var(--yk-m-tabs, 5)));
 }
 .yk-tabbar-host .lg-tab-bar[data-icons] {
   --lg-tab-width: var(--yk-m-tab-w);
-  /* 还原饱满圆润的液态水滴抬起弧度（上下优雅鼓出胶囊轨道约 4px），配合无负外边距坐标实现零重影 RGB 边缘色散折射 */
+  --lg-tab-height: 46px;
+  --lg-tab-inset: 4px;
   --lg-lens-grow-x: 24px;
-  --lg-lens-grow-y: 16px;
+  --lg-lens-grow-y: 18px;
 }
-/* 标签字号提升至 12px 可读性底线 */
+.yk-tabbar-host .lg-tab-bar[data-icons] .lg-tab-icon > svg {
+  width: 22px;
+  height: 22px;
+}
 .yk-tabbar-host .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) {
-  font-size: 12px;
+  font-size: 11px;
 }
 /* 静止态保持选中标签面在透镜层下方清晰可读；拖动折射态（data-lensing）完全交由 .lg-tab-lensed 渲染边缘弯曲与色散 */
-.yk-tabbar-host .lg-tab-bar:not([data-away]):not([data-lensing]) .lg-tab[data-selected] > .lg-tab-face {
+:is(.yk-toolbar-host, .yk-tabbar-host) .lg-tab-bar:not([data-away]):not([data-lensing]) .lg-tab[data-selected] > .lg-tab-face {
   color: var(--lg-tab-selected, var(--lg-foreground));
 }
-/* 强化水滴滑块抬起时的球面玻璃边缘折光唇线与立体景深，使中心清透无白雾、边缘折射轮廓鲜明 */
-html:not(.is-notion) .yk-tabbar-host .lg-tab-bar .lg-tab-rim {
-  box-shadow:
-    inset 0 1.25px 1.6px rgba(255, 255, 255, 0.82),
-    inset 0 -1px 1.6px rgba(255, 255, 255, 0.42),
-    inset 0 0 10px rgba(15, 28, 52, 0.07),
-    0 0 0 0.5px rgba(15, 28, 52, 0.085);
+:is(.yk-toolbar-host, .yk-tabbar-host) .lg-tab-bar .lg-tab-lens::after {
+  display: none !important;
 }
-html:not(.is-notion)[data-theme="dark"] .yk-tabbar-host .lg-tab-bar .lg-tab-rim,
-html:not(.is-notion)[data-ink="light"] .yk-tabbar-host .lg-tab-bar .lg-tab-rim {
+/* 全天候解封水滴滑块（.lg-tab-lens）双层背景彩虹折射滤镜，并让静态选中胶囊与动态抬起水滴全时段常驻显示随太阳/月亮照射角流转的天体彩虹棱镜边缘 */
+html:not(.is-notion) :is(.yk-toolbar-host, .yk-tabbar-host) .lg-tab-bar[data-under] .lg-tab-lens.lg-glass {
+  z-index: 0;
+  -webkit-backdrop-filter: var(--lg-filter, none);
+  backdrop-filter: var(--lg-filter, none);
+}
+html:not(.is-notion) :is(.yk-toolbar-host, .yk-tabbar-host) .lg-tab-bar .lg-tab-rim,
+html:not(.is-notion) .lg-segmented .lg-tab-rim {
+  border-radius: inherit;
+  opacity: calc(0.68 + 0.32 * var(--lg-lift, 0));
+  background: var(--lg-rim, none) 0 0 / 100% 100% no-repeat;
+  -webkit-mask-image: conic-gradient(
+    from var(--cel-deg, 315deg) at 50% 50%,
+    rgba(0, 0, 0, 1) 0deg,
+    rgba(0, 0, 0, 0.88) 48deg,
+    rgba(0, 0, 0, 0.64) 82deg,
+    rgba(0, 0, 0, 0.05) 118deg,
+    rgba(0, 0, 0, 0.16) 150deg,
+    rgba(0, 0, 0, 0.44) 180deg,
+    rgba(0, 0, 0, 0.16) 210deg,
+    rgba(0, 0, 0, 0.05) 242deg,
+    rgba(0, 0, 0, 0.64) 278deg,
+    rgba(0, 0, 0, 0.88) 312deg,
+    rgba(0, 0, 0, 1) 360deg
+  );
+  mask-image: conic-gradient(
+    from var(--cel-deg, 315deg) at 50% 50%,
+    rgba(0, 0, 0, 1) 0deg,
+    rgba(0, 0, 0, 0.88) 48deg,
+    rgba(0, 0, 0, 0.64) 82deg,
+    rgba(0, 0, 0, 0.05) 118deg,
+    rgba(0, 0, 0, 0.16) 150deg,
+    rgba(0, 0, 0, 0.44) 180deg,
+    rgba(0, 0, 0, 0.16) 210deg,
+    rgba(0, 0, 0, 0.05) 242deg,
+    rgba(0, 0, 0, 0.64) 278deg,
+    rgba(0, 0, 0, 0.88) 312deg,
+    rgba(0, 0, 0, 1) 360deg
+  );
   box-shadow:
-    inset 0 1.15px 1.5px rgba(255, 255, 255, 0.46),
-    inset 0 -1px 1.5px rgba(255, 255, 255, 0.18),
-    inset 0 0 10px rgba(255, 255, 255, 0.07),
-    0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    inset 0 0.75px 1px rgba(255, 255, 255, 0.26),
+    inset 0 -0.5px 0.9px rgba(255, 255, 255, 0.10);
+}
+html:not(.is-notion) :is(.yk-toolbar-host, .yk-tabbar-host) .lg-tab-bar[data-light] .lg-tab-rim,
+html:not(.is-notion) .lg-segmented[data-light] .lg-tab-rim {
+  background-image: var(--lg-rim-bright, var(--lg-rim, none));
+}
+html:not(.is-notion)[data-theme="dark"] :is(.yk-toolbar-host, .yk-tabbar-host) .lg-tab-bar .lg-tab-rim,
+html:not(.is-notion)[data-ink="light"] :is(.yk-toolbar-host, .yk-tabbar-host) .lg-tab-bar .lg-tab-rim {
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0.75px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -0.5px 0.9px rgba(255, 255, 255, 0.10);
 }
 html:not(.is-notion) .yk-search-fab > .lg-glass {
   --lg-blur: 1.1px;
@@ -750,7 +791,7 @@ html:not(.is-notion) .yk-search-fab > .lg-glass {
   --lg-gain: var(--lg-field-gain);
   --lg-rim-shine: var(--lg-field-shine);
 }
-html:not(.is-notion):not([data-theme="dark"]) :is(.yk-tabbar-host .lg-tab-bar > .lg-tab-bar-glass, .yk-search-fab > .lg-glass, .yk-more-fab > .lg-glass) {
+html:not(.is-notion):not([data-theme="dark"]) :is(.yk-toolbar-host .lg-tab-bar > .lg-tab-bar-glass, .yk-tabbar-host .lg-tab-bar > .lg-tab-bar-glass, .yk-search-fab > .lg-glass, .yk-more-fab > .lg-glass) {
   box-shadow:
     inset 0 1px 1.2px rgba(255, 255, 255, 0.52),
     inset 0 -0.75px 1.2px rgba(255, 255, 255, 0.22),
@@ -1039,10 +1080,10 @@ html:not(.is-notion) .yk-more-host[data-open="1"] .yk-more-popover.lg-glass {
   position: fixed;
   z-index: 40;
   right: 16px;
-  /* 与 60px 高（52px + 4px*2）的底部 TabBar 顶边、底边及 30px 圆角曲率 100% 严格等高对齐 */
+  /* 与 54px 高（46px + 4px*2）的底部 TabBar 顶边、底边及 27px 圆角曲率 100% 严格等高对齐 */
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
-  width: 60px;
-  height: 60px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   color: var(--lg-foreground, var(--ink));
   cursor: var(--yk-cur-pointer, pointer);
@@ -1051,12 +1092,12 @@ html:not(.is-notion) .yk-more-host[data-open="1"] .yk-more-popover.lg-glass {
 .yk-search-fab__icon {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
+  width: 54px;
+  height: 54px;
 }
 .yk-search-fab__icon svg {
-  width: 25px;
-  height: 25px;
+  width: 22px;
+  height: 22px;
 }
 .yk-search-fab:focus-visible {
   outline: 2px solid var(--lg-fill, #0070ea);
@@ -1173,9 +1214,20 @@ kbd.kbd {
   height: auto;
   transition: filter 0.55s var(--ease-out), opacity 0.55s var(--ease-out);
 }
-.cloud.c1 { width: min(396px, 48vw); --y: 22vh; transform: translate3d(var(--c1, -440px), var(--y), 0); }
-.cloud.c2 { width: min(242px, 34vw); --y: 9vh; transform: translate3d(var(--c2, -400px), var(--y), 0); }
-.cloud.c3 { width: min(264px, 38vw); --y: 34vh; transform: translate3d(var(--c3, -400px), var(--y), 0); }
+/* 纯 GPU 合成器线程横向缓漂（0% 主线程 JS 开销，低配设备滚动或切页时依然丝滑不掉帧） */
+.cloud.c1 { width: min(396px, 48vw); --y: 22vh; transform: translate3d(52vw, var(--y), 0); }
+.cloud.c2 { width: min(242px, 34vw); --y: 9vh; transform: translate3d(14vw, var(--y), 0); }
+.cloud.c3 { width: min(264px, 38vw); --y: 34vh; transform: translate3d(74vw, var(--y), 0); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloud.c1 { animation: ykCloudDrift 64s linear -39s infinite; }
+  .cloud.c2 { animation: ykCloudDrift 86s linear -21s infinite; }
+  .cloud.c3 { animation: ykCloudDrift 52s linear -41s infinite; }
+}
+@keyframes ykCloudDrift {
+  from { transform: translate3d(-108%, var(--y), 0); }
+  to { transform: translate3d(calc(100vw + 96px), var(--y), 0); }
+}
 
 /* 莫奈薄云随当前光源色温自然受光染色 */
 .celestial[data-tint="day"] .cloud { opacity: 0.86; }
@@ -1197,6 +1249,10 @@ kbd.kbd {
 .celestial[data-tint="night"] .cloud.c2 { opacity: 0.36; }
 .celestial[data-tint="night"] .cloud.c3 { opacity: 0.28; }
 
+/* 白昼太阳当值时彻底休眠 19 个星空与 drop-shadow 星芒节点，杜绝无意义的后台无限闪烁动画消耗 GPU */
+html[data-sky-duty="sun"] .sky-stars {
+  display: none;
+}
 .sky-stars { position: absolute; inset: 0; z-index: 0; opacity: var(--star-o, 0); transition: opacity 0.6s var(--ease-out); }
 .sky-stars i {
   position: absolute;
@@ -1809,27 +1865,163 @@ html[data-lang="en"] .home-hero .lede {
   line-height: 1.75;
 }
 
-/* 项目页分类筛选器（原生 Glisse SegmentedControl，固定最小高度防止水合布局跳动） */
+/* 项目页极简策展流光索引筛选栏（方案 C：零外框干扰 + 上标计数 + 微棱镜弹性流光底线，固定高度防 CLS） */
 .yk-project-filters {
-  margin-top: 28px;
-  min-height: 38px;
+  margin-top: 26px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
 }
-.yk-project-filters .lg-segmented {
-  --lg-control-size: 38px;
-  --lg-control-font: 13.5px;
-  --lg-tab-width: 108px;
+.yk-editorial-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 26px;
+  max-width: 100%;
+  padding: 2px 2px 9px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 13%, transparent);
 }
-.yk-filter-label {
+.yk-editorial-tabs::-webkit-scrollbar {
+  display: none;
+}
+html[data-ink="light"] .yk-editorial-tabs {
+  box-shadow: inset 0 -1px 0 rgba(205, 228, 255, 0.16);
+}
+.yk-editorial-tab {
+  position: relative;
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 2px 0;
+  background: transparent;
   display: inline-flex;
   align-items: baseline;
-  justify-content: center;
-  gap: 5px;
+  gap: 2.5px;
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  opacity: 0.68;
   white-space: nowrap;
+  cursor: var(--yk-cur-pointer, pointer);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.16s ease;
 }
-.yk-filter-count {
-  font-size: 12px;
+.yk-editorial-tab:hover {
+  opacity: 0.9;
+}
+.yk-editorial-tab:focus-visible {
+  outline: 2px solid var(--lg-fill, #006be6);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.yk-editorial-tab.is-active {
+  color: var(--ink);
+  opacity: 1;
+  font-weight: 700;
+}
+/* 粗体隐形占位：保证未选中(500)与选中(700)切换时标签自身与相邻标签 0 像素位移抖动 */
+.yk-editorial-label {
+  display: inline-grid;
+  align-items: baseline;
+  justify-items: center;
+}
+.yk-editorial-label > span,
+.yk-editorial-label::after {
+  grid-area: 1 / 1;
+}
+.yk-editorial-label::after {
+  content: attr(data-label);
+  font-weight: 700;
+  height: 0;
+  visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.yk-editorial-sup {
+  position: relative;
+  top: -0.42em;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  opacity: 0.62;
+  color: var(--ink-faint);
+  opacity: 0.88;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+.yk-editorial-tab:hover .yk-editorial-sup {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+.yk-editorial-tab.is-active .yk-editorial-sup {
+  color: var(--lg-fill, #006be6);
+  opacity: 1;
+}
+html[data-ink="light"] .yk-editorial-tab.is-active .yk-editorial-sup {
+  color: #7cc0ff;
+}
+/* SSR 首帧未水合前的零延迟静态流光底线兜底，水合接管瞬间无缝切换给滑动游标 */
+.yk-editorial-tabs:not([data-ink-ready]) .yk-editorial-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 2.2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffa84c 0%, #2fd2ff 54%, #1d74f5 100%);
+  box-shadow: 0 1px 6px rgba(29, 116, 245, 0.28);
+  pointer-events: none;
+}
+html[data-ink="light"] .yk-editorial-tabs:not([data-ink-ready]) .yk-editorial-tab.is-active::after {
+  background: linear-gradient(90deg, #ffb563 0%, #4ee0ff 52%, #5ea8ff 100%);
+  box-shadow: 0 0 10px rgba(78, 224, 255, 0.52);
+}
+/* 底部 2.2px 天体微棱镜彩虹流光滑动游标 */
+.yk-editorial-inkbar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 2.2px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+  background: linear-gradient(90deg, #ffa84c 0%, #2fd2ff 54%, #1d74f5 100%);
+  box-shadow: 0 1px 6px rgba(29, 116, 245, 0.28);
+}
+.yk-editorial-inkbar.is-animated {
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1.24, 0.36, 1),
+    width 0.3s cubic-bezier(0.22, 1.15, 0.36, 1),
+    opacity 0.16s ease;
+}
+html[data-ink="light"] .yk-editorial-inkbar {
+  background: linear-gradient(90deg, #ffb563 0%, #4ee0ff 52%, #5ea8ff 100%);
+  box-shadow: 0 0 10px rgba(78, 224, 255, 0.52);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-project].is-filter-enter {
+    animation: yk-filter-card-in 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes yk-filter-card-in {
+  from {
+    opacity: 0.45;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .project-grid {
@@ -3074,22 +3266,19 @@ html[data-translating="1"] .yk-lang-glyph {
   .prose h3 { font-size: 19px; }
   .astro-code { padding: 14px; font-size: 13px; }
   .yk-project-filters {
-    margin-top: 22px;
-    min-height: 36px;
+    margin-top: 20px;
+    min-height: 34px;
     width: 100%;
-    container-type: inline-size;
   }
-  .yk-project-filters .lg-segmented {
-    --lg-control-size: 36px;
-    --lg-control-font: 12.5px;
-    --lg-tab-width: calc(100cqi / var(--lg-tabs, 5));
+  .yk-editorial-tabs {
+    gap: 20px;
+    padding-bottom: 8px;
   }
-  .yk-project-filters .yk-filter-label {
-    gap: 3px;
-    letter-spacing: -0.02em;
+  .yk-editorial-tab {
+    font-size: 13.5px;
   }
-  .yk-project-filters .yk-filter-count {
-    font-size: 11px;
+  .yk-editorial-sup {
+    font-size: 10.5px;
   }
 }
 

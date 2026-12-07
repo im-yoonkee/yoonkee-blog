@@ -50,9 +50,18 @@ export function mountBgmPlayer() {
   const controller = new AbortController();
   const { signal } = controller;
 
-  // 使用独立于 <body> DOM 树的常驻 Audio 单例，避免跨页交换 <body> 时中断音频
+  // 使用独立于 <body> DOM 树的常驻 Audio 单例，避免跨页交换 <body> 时中断音频；首屏不抢占带宽预拉音频流
   const audio = window.__yoonkeeBgmAudio || (window.__yoonkeeBgmAudio = new Audio());
-  audio.preload = "metadata";
+  audio.preload = "none";
+
+  function ensureLyricFont() {
+    if (document.getElementById("yk-lyric-font")) return;
+    const link = document.createElement("link");
+    link.id = "yk-lyric-font";
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Ma+Shan+Zheng&display=swap";
+    document.head.appendChild(link);
+  }
 
   const pill = root.querySelector("[data-bgm-pill]");
   const pillMain = root.querySelector("[data-bgm-pill-main]");
@@ -151,7 +160,8 @@ export function mountBgmPlayer() {
   }
 
   async function ensureLyricsLoaded(forceReload = false) {
-    if (!lyricStage || !state.lyricsEnabled) return;
+    if (!lyricStage || !state.lyricsEnabled || !state.playing) return;
+    ensureLyricFont();
 
     let title = "";
     let artist = "";
@@ -397,9 +407,9 @@ export function mountBgmPlayer() {
       window.clearInterval(state.spTickTimer);
       state.playing = !audio.paused;
       root.classList.toggle("is-playing", state.playing);
-      applyLocalTrackMeta(true);
+      applyLocalTrackMeta(state.playing);
       updateProgressUi(audio.currentTime || 0, audio.duration || 0);
-      ensureLyricsLoaded(true);
+      if (state.playing) ensureLyricsLoaded(true);
       syncLyricClock();
     }
     emitChange();

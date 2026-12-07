@@ -474,11 +474,24 @@
     return report;
   }
 
+  var resolveCache = new Array(1440);
+  var resolveAspect = 0;
+
   function resolve(mins, w, h, pref) {
-    var frame = frameAt(mins);
+    var clean = ((Math.round(mins) % 1440) + 1440) % 1440;
+    var aspect = h > 0 ? Math.round((w / h) * 20) : 32;
+    if (!pref) {
+      if (aspect !== resolveAspect) {
+        resolveAspect = aspect;
+        resolveCache = new Array(1440);
+      } else if (resolveCache[clean]) {
+        return resolveCache[clean];
+      }
+    }
+    var frame = frameAt(clean);
     var report = harden(frame, w, h, pref || null);
     var text = report.text;
-    return {
+    var out = {
       text: text,
       prefer: frame.prefer,
       zenith: report.frame.zenith,
@@ -499,6 +512,8 @@
       btnFg: text === "dark" ? [251, 248, 243] : [20, 22, 34],
       minContrast: report.worst
     };
+    if (!pref) resolveCache[clean] = out;
+    return out;
   }
 
   function chrome(mins, lang) {
@@ -654,6 +669,13 @@
     return "day";
   }
 
+  var appliedVars = {};
+  function setRootVar(el, name, val) {
+    if (appliedVars[name] === val && el.style.getPropertyValue(name) === val) return;
+    appliedVars[name] = val;
+    el.style.setProperty(name, val);
+  }
+
   function paint(result, mins) {
     var el = doc.documentElement;
     var zenith = rgbToHex(result.zenith);
@@ -666,22 +688,24 @@
     if (el.dataset.skyTint !== tint) el.dataset.skyTint = tint;
     var duty = result.orbit.duty;
     if (el.dataset.skyDuty !== duty) el.dataset.skyDuty = duty;
+    var hasWash = result.washA > 0.008 ? "1" : "0";
+    if (el.dataset.skyWash !== hasWash) el.dataset.skyWash = hasWash;
 
-    el.style.setProperty("--sky-zenith", zenith);
-    el.style.setProperty("--sky-mid", rgbToHex(result.mid));
-    el.style.setProperty("--sky-horizon", rgbToHex(result.horizon));
-    el.style.setProperty("--sun-rgb", result.sun.join(" "));
-    el.style.setProperty("--halo-rgb", result.halo.join(" "));
-    el.style.setProperty("--sun-a", String(clamp01(result.sunA).toFixed(3)));
-    el.style.setProperty("--wash-a", String(clamp01(result.washA).toFixed(3)));
-    el.style.setProperty("--orb-tint-a", String(clamp01(result.tintA).toFixed(3)));
-    el.style.setProperty("--sun-x", result.sunX.toFixed(2) + "%");
-    el.style.setProperty("--sun-y", result.sunY.toFixed(2) + "%");
-    el.style.setProperty("--ink", rgbToHex(result.ink));
-    el.style.setProperty("--ink-soft", rgbToHex(result.soft));
-    el.style.setProperty("--ink-faint", rgbToHex(result.faint));
-    el.style.setProperty("--btn-bg", rgbToHex(result.btnBg));
-    el.style.setProperty("--btn-fg", rgbToHex(result.btnFg));
+    setRootVar(el, "--sky-zenith", zenith);
+    setRootVar(el, "--sky-mid", rgbToHex(result.mid));
+    setRootVar(el, "--sky-horizon", rgbToHex(result.horizon));
+    setRootVar(el, "--sun-rgb", result.sun.join(" "));
+    setRootVar(el, "--halo-rgb", result.halo.join(" "));
+    setRootVar(el, "--sun-a", String(clamp01(result.sunA).toFixed(3)));
+    setRootVar(el, "--wash-a", String(clamp01(result.washA).toFixed(3)));
+    setRootVar(el, "--orb-tint-a", String(clamp01(result.tintA).toFixed(3)));
+    setRootVar(el, "--sun-x", result.sunX.toFixed(2) + "%");
+    setRootVar(el, "--sun-y", result.sunY.toFixed(2) + "%");
+    setRootVar(el, "--ink", rgbToHex(result.ink));
+    setRootVar(el, "--ink-soft", rgbToHex(result.soft));
+    setRootVar(el, "--ink-faint", rgbToHex(result.faint));
+    setRootVar(el, "--btn-bg", rgbToHex(result.btnBg));
+    setRootVar(el, "--btn-fg", rgbToHex(result.btnFg));
 
     if (!themeEl || !themeEl.isConnected) themeEl = doc.querySelector('meta[name="theme-color"]');
     if (themeEl && themeEl.getAttribute("content") !== zenith) themeEl.setAttribute("content", zenith);
@@ -825,11 +849,12 @@
     }
   });
 
+  /* 切页时 <html> 天色变量已在 before-swap 零损耗继承，只需轻量填充新页面的时钟与问候语 DOM，避免重复触发全站 skychange 风暴 */
   function restoreSky() {
     greetEl = timeEl = periodEl = phaseEl = null;
-    apply();
+    if (!last) apply();
+    else paintChrome();
   }
-  doc.addEventListener("astro:after-swap", restoreSky);
   doc.addEventListener("astro:page-load", restoreSky);
   root.addEventListener("yk:langchange", function () {
     paintChrome();
