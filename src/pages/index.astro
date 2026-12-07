@@ -67,7 +67,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: site.title,
-  description: site.author.bio || site.description,
+  description: site.description || (site as { footerBio?: string }).footerBio || site.author.bio,
   url: site.url,
   inLanguage: "zh-CN",
   author: {

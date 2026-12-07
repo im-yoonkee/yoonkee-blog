@@ -26,7 +26,7 @@ interface Props {
 const {
   title = site.title,
   description = site.description,
-  ogImage = "/og/default.png",
+  ogImage = "/og/site-card.png",
   type = "website",
   published,
   updated,
@@ -40,20 +40,20 @@ const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const pageKind = path === "/" ? "home" : path.startsWith("/posts/") ? "post" : "inner";
 const canonical = absoluteUrl(path);
 const fullTitle = title === site.title ? `${site.title} · ${site.tagline}` : `${title} · ${site.title}`;
+const richSiteBio =
+  [
+    (site as { footerBio?: string }).footerBio,
+    [site.author.headline, site.author.bio].filter(Boolean).map((s) => s.trim()).join(" · "),
+    site.author.bio,
+  ]
+    .map((s) => (s || "").trim())
+    .find((s) => s.length >= 12) || (site.author.bio || "").trim();
 const metaDescription =
   (description || "").trim().length >= 12
     ? description.trim()
-    : (site.author.bio || ((site as { footerBio?: string }).footerBio ?? "") || description).trim();
+    : richSiteBio || (description || "").trim();
 const image = new URL(ogImage, site.url).href;
 const umamiOn = Boolean(site.umami.scriptUrl && site.umami.websiteId);
-const logoHref = ((site as { logo?: string }).logo || "").trim() || "/favicon.svg";
-const iconType = logoHref.endsWith(".svg")
-  ? "image/svg+xml"
-  : logoHref.endsWith(".png")
-    ? "image/png"
-    : logoHref.endsWith(".webp")
-      ? "image/webp"
-      : undefined;
 ---
 
 <!doctype html>
@@ -73,6 +73,10 @@ const iconType = logoHref.endsWith(".svg")
     <meta property="og:type" content={type} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={fullTitle} />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:site_name" content={site.title} />
     {published && <meta property="article:published_time" content={published.toISOString()} />}
@@ -82,8 +86,9 @@ const iconType = logoHref.endsWith(".svg")
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={metaDescription} />
     <meta name="twitter:image" content={image} />
-    <link rel="icon" href={logoHref} type={iconType} />
-    <link rel="apple-touch-icon" href={logoHref} />
+    <meta name="twitter:image:alt" content={fullTitle} />
+    <link rel="icon" href="/favicon-badge.png" type="image/png" sizes="64x64" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <script is:inline>
       if (location.protocol === "http:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") {
         location.replace("https://" + location.host + location.pathname + location.search + location.hash);
