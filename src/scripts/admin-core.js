@@ -1,4 +1,5 @@
 import { renderCardHtml } from "./unfurl.js";
+import { renderRichMarkdownPreview } from "../lib/markdown-preview";
 
 export const REPO_OWNER = "im-yoonkee";
 export const REPO_NAME = "yoonkee-blog";
@@ -560,59 +561,6 @@ export class LocalDevServerStore {
   }
 }
 
-export function renderMarkdownPreview(md, { resolveAssetUrl, resolveInternal, unfurlCache }) {
-  const inline = (text) => {
-    let s = esc(text);
-    const codes = [];
-    s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000C${codes.push(`<code>${c}</code>`) - 1}\u0000`);
-    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => `<img src="${resolveAssetUrl(src)}" alt="${alt}" loading="lazy" />`);
-    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, l, h) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`);
-    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    return s.replace(/\u0000C(\d+)\u0000/g, (_, idx) => codes[Number(idx)] || "");
-  };
-
-  const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
-  const out = [];
-  let i = 0;
-  while (i < lines.length) {
-    const t = lines[i].trim();
-    if (!t) { i += 1; continue; }
-    if (t.startsWith("```")) {
-      const lang = t.slice(3).trim() || "text"; const buf = []; i += 1;
-      while (i < lines.length && !lines[i].trim().startsWith("```")) { buf.push(esc(lines[i])); i += 1; }
-      i += 1;
-      out.push(`<div class="codeblock"><div class="codeblock-bar"><span class="codeblock-lang">${esc(lang)}</span></div><pre class="astro-code"><code>${buf.join("\n")}</code></pre></div>`);
-      continue;
-    }
-    const hd = /^(#{1,4})\s+(.+)$/.exec(t);
-    if (hd) { out.push(`<h${hd[1].length}>${inline(hd[2])}</h${hd[1].length}>`); i += 1; continue; }
-    if (t.startsWith(">")) {
-      const q = []; while (i < lines.length && lines[i].trim().startsWith(">")) { q.push(inline(lines[i].trim().replace(/^>\s?/, ""))); i += 1; }
-      out.push(`<blockquote><p>${q.join("<br />")}</p></blockquote>`); continue;
-    }
-    if (/^([-*+]|\d+\.)\s+/.test(t)) {
-      const tag = /^\d+\./.test(t) ? "ol" : "ul"; const items = [];
-      while (i < lines.length && /^([-*+]|\d+\.)\s+/.test(lines[i].trim())) { items.push(`<li>${inline(lines[i].trim().replace(/^([-*+]|\d+\.)\s+/, ""))}</li>`); i += 1; }
-      out.push(`<${tag}>${items.join("")}</${tag}>`); continue;
-    }
-    const para = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s+|```|>\s?|([-*+]|\d+\.)\s+)/.test(lines[i].trim())) { para.push(lines[i].trim()); i += 1; }
-    if (para.length === 1) {
-      const m = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(para[0]);
-      const single = /^(https?:\/\/\S+|\/(?:posts|notes)\/[a-z0-9-]+)\/?$/i.test(para[0]) ? para[0] : (m && (m[1] === m[2] || /^https?:\/\//i.test(m[1])) ? m[2] : null);
-      if (single) {
-        const internal = resolveInternal(single);
-        if (internal) {
-          out.push(`<div class="unfurl-card unfurl-internal glass"><a class="unfurl-internal-inner" href="${esc(internal.url)}" target="_blank"><span class="unfurl-kicker">${esc(internal.badge)}</span><strong class="unfurl-title">${esc(internal.title)}</strong><p class="unfurl-desc">${esc(internal.description || "")}</p></a></div>`);
-          continue;
-        }
-        const cached = unfurlCache.get(single);
-        if (cached) { out.push(renderCardHtml(cached)); continue; }
-        out.push(`<div class="unfurl-card unfurl-pending glass" data-unfurl="${esc(single)}"><a class="unfurl-link-hit" href="${esc(single)}" target="_blank"><span class="unfurl-domain">加载卡片预览…</span><strong class="unfurl-title">${esc(single)}</strong></a></div>`);
-        continue;
-      }
-    }
-    out.push(`<p>${para.map(inline).join("<br />")}</p>`);
-  }
-  return out.join("\n");
+export function renderMarkdownPreview(md, ctx) {
+  return renderRichMarkdownPreview(md, ctx);
 }

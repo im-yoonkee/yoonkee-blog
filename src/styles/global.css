@@ -2158,7 +2158,7 @@ html[data-ink="light"] .yk-editorial-inkbar {
 .toc-mobile { display: none; }
 .prose-card { min-width: 0; max-width: 100%; border-radius: 32px; padding: 48px 56px 64px; }
 /* 实底文章卡自身已限定栏宽与左右内边距，内部块级元素铺满内容区以消除右侧不对称留白 */
-.prose-card :is(p, li, figure, .table-wrap, .codeblock, .callout, .unfurl-card, .gh-repo-card) {
+.prose-card :is(p, li, figure, .table-wrap, .codeblock, .callout, .unfurl-card, .gh-repo-card, .mermaid-block, .math-display, details, dl) {
   max-width: 100%;
 }
 .prose { min-width: 0; max-width: 100%; font-size: 17px; line-height: 1.85; overflow-wrap: anywhere; }
@@ -2214,7 +2214,6 @@ html[data-ink="light"] .prose img {
 .table-wrap { overflow-x: auto; width: 100%; max-width: min(40em, 100%); min-width: 0; margin: 1.3em 0; }
 .prose table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.55; }
 .prose th, .prose td {
-  text-align: left;
   padding: 10px 12px;
   border-bottom: 1px solid var(--stroke-strong);
   vertical-align: top;
@@ -2289,7 +2288,7 @@ html[data-ink="light"] .astro-code { background-color: #22272e !important; }
   font-size: 13.5px;
   line-height: 1.65;
 }
-.has-ln { counter-reset: ln; }
+.has-ln { counter-reset: ln var(--ln-start, 0); }
 .has-ln .line { counter-increment: ln; }
 .has-ln .line::before {
   content: counter(ln);

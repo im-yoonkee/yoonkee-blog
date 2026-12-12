@@ -1,0 +1,772 @@
+/* ==========================================================================
+   YoonGlass / Yoonkee Blog 全特性 Markdown 富排版样式表
+   覆盖：六级标题与悬停锚点、增强表格、任务清单、定义列表、多级嵌套列表与引用、
+        5 色语义 Alerts / Container Callouts、原生可折叠 details、KaTeX 公式、
+        Mermaid 图表、代码块文件名/行号/高亮行/Diff/Focus 与后台预览暗黑语法着色
+   ========================================================================== */
+
+@import "katex/dist/katex.min.css";
+
+/* ──── 0. 无障碍隐藏类（修复 GFM 脚注 h2.sr-only 显露） ──── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ──── 1. 完整六级标题层级与悬停锚点 # ──── */
+.prose h1 {
+  margin-top: 1.6em;
+  font-size: 32px;
+  line-height: 1.25;
+  scroll-margin-top: 92px;
+}
+.prose h4 {
+  margin-top: 1.35em;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  scroll-margin-top: 92px;
+}
+.prose h5 {
+  margin-top: 1.2em;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  scroll-margin-top: 92px;
+}
+.prose h6 {
+  margin-top: 1.1em;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+  scroll-margin-top: 92px;
+}
+
+.prose :is(h2, h3, h4) {
+  position: relative;
+}
+.prose .heading-anchor {
+  display: inline-block;
+  margin-left: 0.42em;
+  font-family: var(--mono);
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--ink-faint);
+  opacity: 0;
+  text-decoration: none;
+  transition: opacity 0.16s ease, color 0.16s ease;
+  user-select: none;
+}
+.prose .heading-anchor::after {
+  display: none !important;
+}
+.prose :is(h2, h3, h4):hover .heading-anchor,
+.prose .heading-anchor:focus-visible {
+  opacity: 0.85;
+}
+.prose .heading-anchor:hover {
+  opacity: 1;
+  color: var(--ink);
+}
+
+/* ──── 2. 水平分割线 <hr> ──── */
+.prose hr {
+  position: relative;
+  border: 0;
+  height: 1px;
+  margin: 2.2em auto;
+  max-width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ink) 22%, transparent) 18%,
+    color-mix(in srgb, var(--ink) 22%, transparent) 82%,
+    transparent
+  );
+  overflow: visible;
+}
+.prose hr::after {
+  content: "◆";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 10px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--ink-faint);
+  background: var(--paper-strong, var(--n-bg, transparent));
+}
+
+/* ──── 3. 行内富文本：删除线、荧光高亮 mark、按键帽 kbd、缩写 abbr、上下标 ──── */
+.prose del,
+.prose s {
+  color: var(--ink-faint);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.prose mark {
+  padding: 0.08em 0.34em;
+  border-radius: 5px;
+  color: inherit;
+  background: rgba(250, 204, 21, 0.32);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+html[data-ink="light"] .prose mark,
+html.is-notion[data-theme="dark"] .prose mark {
+  background: rgba(250, 204, 21, 0.24);
+  color: #fef3c7;
+}
+
+.prose kbd {
+  display: inline-block;
+  padding: 0.14em 0.48em;
+  margin: 0 0.12em;
+  font-family: var(--mono);
+  font-size: 0.82em;
+  line-height: 1.35;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper-strong, transparent));
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-bottom-width: 2.5px;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  vertical-align: 0.05em;
+}
+
+.prose abbr[title] {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.prose sub,
+.prose sup {
+  font-size: 0.74em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+.prose sup {
+  top: -0.48em;
+}
+.prose sub {
+  bottom: -0.22em;
+}
+
+/* ──── 4. 增强 GFM 表格（尊重对齐、圆角外框、表头质感、悬停行高亮、横向滚动） ──── */
+.prose .table-wrap {
+  overflow-x: auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 1.5em 0;
+  border-radius: 14px;
+  border: 1px solid var(--stroke-strong, var(--n-border-strong));
+  background: color-mix(in srgb, var(--ink) 2.2%, transparent);
+  -webkit-overflow-scrolling: touch;
+}
+.prose .table-wrap:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  outline-offset: 2px;
+}
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14.5px;
+  line-height: 1.6;
+  margin: 0;
+}
+.prose thead tr {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.prose th,
+.prose td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--stroke, var(--n-border));
+  border-right: 1px solid color-mix(in srgb, var(--stroke, var(--n-border)) 70%, transparent);
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.prose th:last-child,
+.prose td:last-child {
+  border-right: 0;
+}
+.prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+.prose th {
+  font-weight: 680;
+  color: var(--ink);
+  border-bottom: 1.5px solid var(--stroke-strong, var(--n-border-strong));
+  min-width: 4.5em;
+}
+.prose tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--ink) 1.8%, transparent);
+}
+.prose tbody tr:hover {
+  background: color-mix(in srgb, var(--ink) 4.8%, transparent);
+}
+/* 仅在未显式指定对齐方式时默认左对齐，绝不覆盖 :--: 居中与 ---: 右对齐 */
+.prose th:not([align]):not([style*="text-align"]),
+.prose td:not([align]):not([style*="text-align"]) {
+  text-align: left;
+}
+.prose :is(th, td)[align="center"] {
+  text-align: center;
+}
+.prose :is(th, td)[align="right"] {
+  text-align: right;
+}
+
+/* ──── 5. 多级嵌套列表与 GFM 任务清单 ──── */
+.prose ul,
+.prose ol {
+  padding-left: 1.5em;
+}
+.prose li + li {
+  margin-top: 0.32em;
+}
+.prose li > ul,
+.prose li > ol {
+  margin-top: 0.35em;
+  margin-bottom: 0.25em;
+}
+.prose ul {
+  list-style-type: disc;
+}
+.prose ul ul {
+  list-style-type: circle;
+}
+.prose ul ul ul {
+  list-style-type: square;
+}
+.prose ol {
+  list-style-type: decimal;
+}
+.prose ol ol {
+  list-style-type: lower-alpha;
+}
+.prose ol ol ol {
+  list-style-type: lower-roman;
+}
+
+.prose ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.15em;
+}
+.prose li.task-list-item {
+  list-style: none;
+  position: relative;
+  padding-left: 1.65em;
+}
+.prose li.task-list-item > input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: absolute;
+  left: 0;
+  top: 0.42em;
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0;
+  border-radius: 5px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 34%, transparent);
+  background: transparent;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.prose li.task-list-item > input[type="checkbox"]:checked {
+  border-color: #2f8f5b;
+  background: #2f8f5b;
+}
+.prose li.task-list-item > input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 0.28em;
+  top: 0.08em;
+  width: 0.3em;
+  height: 0.56em;
+  border: solid #ffffff;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(42deg);
+}
+
+/* ──── 6. 定义列表 <dl><dt><dd> ──── */
+.prose dl {
+  margin: 1.4em 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--stroke, var(--n-border));
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+}
+.prose dt {
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 0.9em;
+}
+.prose dt:first-child {
+  margin-top: 0;
+}
+.prose dd {
+  margin: 0.25em 0 0 0;
+  padding-left: 1em;
+  border-left: 2px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink-soft);
+}
+.prose dd + dd {
+  margin-top: 0.35em;
+}
+
+/* ──── 7. 嵌套引用与 5 色语义 GitHub Alerts / Container Callouts ──── */
+.prose blockquote blockquote {
+  margin: 0.8em 0;
+  border-left-color: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.prose blockquote > :first-child {
+  margin-top: 0;
+}
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.prose .callout[data-callout] {
+  --callout-accent: #2563eb;
+  --callout-bg: rgba(37, 99, 235, 0.07);
+  --callout-border: rgba(37, 99, 235, 0.28);
+  margin: 1.5em 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--callout-border);
+  border-left: 4px solid var(--callout-accent);
+  background: var(--callout-bg);
+  max-width: 100%;
+}
+.prose .callout.callout-tip {
+  --callout-accent: #16a34a;
+  --callout-bg: rgba(22, 163, 74, 0.075);
+  --callout-border: rgba(22, 163, 74, 0.28);
+}
+.prose .callout.callout-important {
+  --callout-accent: #7c3aed;
+  --callout-bg: rgba(124, 58, 237, 0.075);
+  --callout-border: rgba(124, 58, 237, 0.28);
+}
+.prose .callout.callout-warning {
+  --callout-accent: #d97706;
+  --callout-bg: rgba(217, 119, 6, 0.085);
+  --callout-border: rgba(217, 119, 6, 0.3);
+}
+.prose .callout.callout-caution,
+.prose .callout.callout-danger {
+  --callout-accent: #dc2626;
+  --callout-bg: rgba(220, 38, 38, 0.08);
+  --callout-border: rgba(220, 38, 38, 0.3);
+}
+
+html[data-ink="light"] .prose .callout[data-callout],
+html.is-notion[data-theme="dark"] .prose .callout[data-callout] {
+  --callout-accent: #60a5fa;
+  --callout-bg: rgba(96, 165, 250, 0.11);
+  --callout-border: rgba(96, 165, 250, 0.3);
+}
+html[data-ink="light"] .prose .callout.callout-tip,
+html.is-notion[data-theme="dark"] .prose .callout.callout-tip {
+  --callout-accent: #4ade80;
+  --callout-bg: rgba(74, 222, 128, 0.1);
+  --callout-border: rgba(74, 222, 128, 0.28);
+}
+html[data-ink="light"] .prose .callout.callout-important,
+html.is-notion[data-theme="dark"] .prose .callout.callout-important {
+  --callout-accent: #c084fc;
+  --callout-bg: rgba(192, 132, 252, 0.11);
+  --callout-border: rgba(192, 132, 252, 0.3);
+}
+html[data-ink="light"] .prose .callout.callout-warning,
+html.is-notion[data-theme="dark"] .prose .callout.callout-warning {
+  --callout-accent: #fbbf24;
+  --callout-bg: rgba(251, 191, 36, 0.11);
+  --callout-border: rgba(251, 191, 36, 0.3);
+}
+html[data-ink="light"] .prose .callout.callout-caution,
+html[data-ink="light"] .prose .callout.callout-danger,
+html.is-notion[data-theme="dark"] .prose .callout.callout-caution,
+html.is-notion[data-theme="dark"] .prose .callout.callout-danger {
+  --callout-accent: #f87171;
+  --callout-bg: rgba(248, 113, 113, 0.11);
+  --callout-border: rgba(248, 113, 113, 0.32);
+}
+
+.prose .callout-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--callout-accent);
+  max-width: 100%;
+}
+.prose .callout-title svg {
+  flex: none;
+}
+.prose .callout-body > :first-child {
+  margin-top: 0;
+}
+.prose .callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ──── 8. 原生与指令可折叠块 <details> ──── */
+.prose details {
+  margin: 1.4em 0;
+  border-radius: 14px;
+  border: 1px solid var(--stroke-strong, var(--n-border-strong));
+  background: color-mix(in srgb, var(--ink) 2.6%, transparent);
+  overflow: hidden;
+}
+.prose details > summary {
+  position: relative;
+  padding: 12px 16px 12px 36px;
+  font-weight: 640;
+  font-size: 15px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+.prose details > summary::-webkit-details-marker {
+  display: none;
+}
+.prose details > summary::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid var(--ink-soft);
+  border-bottom: 1.8px solid var(--ink-soft);
+  transform: translateY(-50%) rotate(-45deg);
+  transition: transform 0.2s ease;
+}
+.prose details[open] > summary::before {
+  transform: translateY(-65%) rotate(45deg);
+}
+.prose details > summary:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.prose details[open] > summary {
+  border-bottom: 1px solid var(--stroke, var(--n-border));
+}
+.prose details > .md-details-body,
+.prose details > :not(summary) {
+  padding: 12px 18px 16px;
+}
+.prose details > .md-details-body > :first-child {
+  margin-top: 0;
+}
+.prose details > .md-details-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ──── 9. 代码块增强：文件名、行号起始偏移、高亮行、Diff 增删、聚焦模式与后台暗色适配 ──── */
+.prose .codeblock-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.prose .codeblock-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prose .codeblock-title svg {
+  flex: none;
+  opacity: 0.72;
+}
+.prose .codeblock-bar {
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+  border-bottom: 1px solid var(--stroke, var(--n-border));
+}
+
+.prose .astro-code {
+  counter-reset: ln var(--ln-start, 0);
+}
+.prose .astro-code code {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+}
+.prose .astro-code .line {
+  display: inline-block;
+  width: 100%;
+  padding: 0 18px;
+  margin: 0 -18px;
+  box-sizing: content-box;
+  border-left: 3px solid transparent;
+  transition: opacity 0.18s ease, filter 0.18s ease;
+}
+.prose .astro-code .line.is-highlighted {
+  background: rgba(59, 130, 246, 0.13);
+  border-left-color: #3b82f6;
+}
+.prose .astro-code .line.diff-add {
+  background: rgba(34, 197, 94, 0.14);
+  border-left-color: #22c55e;
+}
+.prose .astro-code .line.diff-remove {
+  background: rgba(239, 68, 68, 0.14);
+  border-left-color: #ef4444;
+  opacity: 0.86;
+}
+.prose .astro-code .line.is-warning {
+  background: rgba(245, 158, 11, 0.15);
+  border-left-color: #f59e0b;
+}
+.prose .astro-code .line.is-error {
+  background: rgba(239, 68, 68, 0.18);
+  border-left-color: #dc2626;
+}
+.prose .astro-code.has-focused .line:not(.is-focused) {
+  opacity: 0.42;
+  filter: blur(0.6px);
+}
+.prose .astro-code.has-focused:hover .line:not(.is-focused) {
+  opacity: 1;
+  filter: none;
+}
+
+/* 后台 /admin 工作区深浅主题代码块与 Highlight.js 语法高亮配色 */
+html.is-notion .prose .astro-code {
+  background-color: #f4f5f7 !important;
+  color: #1f2328;
+}
+html.is-notion[data-theme="dark"] .prose .astro-code {
+  background-color: #1c2128 !important;
+  color: #e6edf3;
+}
+html.is-notion .hljs-comment,
+html.is-notion .hljs-quote { color: #6e7781; font-style: italic; }
+html.is-notion .hljs-keyword,
+html.is-notion .hljs-selector-tag,
+html.is-notion .hljs-type { color: #cf222e; }
+html.is-notion .hljs-string,
+html.is-notion .hljs-attr,
+html.is-notion .hljs-template-tag { color: #0a3069; }
+html.is-notion .hljs-number,
+html.is-notion .hljs-literal,
+html.is-notion .hljs-variable,
+html.is-notion .hljs-symbol { color: #0550ae; }
+html.is-notion .hljs-title,
+html.is-notion .hljs-section,
+html.is-notion .hljs-function { color: #8250df; }
+html.is-notion .hljs-built_in,
+html.is-notion .hljs-name,
+html.is-notion .hljs-selector-class { color: #953800; }
+html.is-notion .hljs-addition { color: #116329; }
+html.is-notion .hljs-deletion { color: #82071e; }
+
+html.is-notion[data-theme="dark"] .hljs-comment,
+html.is-notion[data-theme="dark"] .hljs-quote { color: #8b949e; }
+html.is-notion[data-theme="dark"] .hljs-keyword,
+html.is-notion[data-theme="dark"] .hljs-selector-tag,
+html.is-notion[data-theme="dark"] .hljs-type { color: #ff7b72; }
+html.is-notion[data-theme="dark"] .hljs-string,
+html.is-notion[data-theme="dark"] .hljs-attr,
+html.is-notion[data-theme="dark"] .hljs-template-tag { color: #a5d6ff; }
+html.is-notion[data-theme="dark"] .hljs-number,
+html.is-notion[data-theme="dark"] .hljs-literal,
+html.is-notion[data-theme="dark"] .hljs-variable,
+html.is-notion[data-theme="dark"] .hljs-symbol { color: #79c0ff; }
+html.is-notion[data-theme="dark"] .hljs-title,
+html.is-notion[data-theme="dark"] .hljs-section,
+html.is-notion[data-theme="dark"] .hljs-function { color: #d2a8ff; }
+html.is-notion[data-theme="dark"] .hljs-built_in,
+html.is-notion[data-theme="dark"] .hljs-name,
+html.is-notion[data-theme="dark"] .hljs-selector-class { color: #ffa657; }
+html.is-notion[data-theme="dark"] .hljs-addition { color: #aff5b4; }
+html.is-notion[data-theme="dark"] .hljs-deletion { color: #ffdcd7; }
+
+/* ──── 10. KaTeX 数学公式排版与超宽横向滚动 ──── */
+.prose .math-display {
+  margin: 1.5em 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+  border: 1px solid var(--stroke, var(--n-border));
+  text-align: center;
+  -webkit-overflow-scrolling: touch;
+}
+.prose .math-display .katex-display {
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+.prose .math-inline-wrap .katex {
+  font-size: 1.04em;
+}
+.prose .katex-error {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+/* ──── 11. Mermaid 矢量图表卡片 ──── */
+.prose .mermaid-block {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.5em 0;
+  border-radius: 16px;
+  border: 1px solid var(--stroke-strong, var(--n-border-strong));
+  background: color-mix(in srgb, var(--ink) 2.2%, transparent);
+  overflow: hidden;
+}
+.prose .mermaid-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prose .mermaid-toggle {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--stroke-strong, var(--n-border-strong));
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  cursor: pointer;
+}
+.prose .mermaid-toggle:hover,
+.prose .mermaid-toggle.is-active {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.prose .mermaid-stage {
+  padding: 20px 16px;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 84px;
+}
+.prose .mermaid-stage svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.prose .mermaid-loading {
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+.prose .mermaid-error {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(220, 38, 38, 0.09);
+  color: #dc2626;
+  font-size: 13px;
+}
+.prose .mermaid-error pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.prose .mermaid-source {
+  margin: 0;
+  border-top: 1px solid var(--stroke, var(--n-border));
+}
+
+/* ──── 12. 脚注优化与目标高亮 ──── */
+.prose section[data-footnotes],
+.prose .footnotes {
+  margin-top: 2.2em;
+  padding-top: 1.2em;
+  border-top: 1px solid var(--stroke-strong, var(--n-border-strong));
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.prose hr + section[data-footnotes],
+.prose hr + .footnotes {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.prose section[data-footnotes] ol {
+  padding-left: 1.4em;
+  margin: 0.4em 0 0;
+}
+.prose section[data-footnotes] li {
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background 0.25s ease;
+}
+.prose section[data-footnotes] li p {
+  margin: 0.2em 0;
+}
+.prose section[data-footnotes] li:target {
+  background: rgba(59, 130, 246, 0.12);
+}
+.prose a[data-footnote-ref] {
+  display: inline-block;
+  padding: 0 2px;
+  font-family: var(--mono);
+  font-size: 0.92em;
+  font-weight: 600;
+  color: var(--n-accent, #2563eb);
+}
+html[data-ink="light"] .prose a[data-footnote-ref],
+html.is-notion[data-theme="dark"] .prose a[data-footnote-ref] {
+  color: #7cc0ff;
+}
+.prose a[data-footnote-backref] {
+  margin-left: 4px;
+  text-decoration: none;
+  opacity: 0.72;
+}
+.prose a[data-footnote-backref]:hover {
+  opacity: 1;
+}
+
+/* ──── 13. 原生媒体标签（视频 / 音频） ──── */
+.prose video,
+.prose audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.4em 0;
+  border-radius: 14px;
+}
+.prose video {
+  background: #0d1117;
+  border: 1px solid var(--stroke-strong, var(--n-border-strong));
+}

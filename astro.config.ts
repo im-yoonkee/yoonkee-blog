@@ -4,7 +4,13 @@ import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import { satteri } from "@astrojs/markdown-satteri";
 import { site } from "./src/config";
-import { lineNumberTransformer, mediaPlugin } from "./src/lib/markdown";
+import {
+  codeMetaTransformer,
+  directiveMdastPlugin,
+  highlightMarkHastPlugin,
+  mathHastPlugin,
+  mediaPlugin,
+} from "./src/lib/markdown";
 // @ts-expect-error 本地开发桥接脚本为纯 ESM 模块
 import { localDevStudioPlugin } from "./scripts/astro-dev-bridge.mjs";
 
@@ -38,9 +44,19 @@ export default defineConfig({
             backLabel: "回到正文 {reference}",
           },
         },
+        math: true,
+        directive: true,
+        definitionList: true,
+        superscript: true,
+        subscript: true,
       },
-      hastPlugins: [mediaPlugin()],
+      mdastPlugins: [directiveMdastPlugin()],
+      hastPlugins: [mathHastPlugin(), highlightMarkHastPlugin(), mediaPlugin()],
     }),
+    syntaxHighlight: {
+      type: "shiki",
+      excludeLangs: ["mermaid", "math", "latex"],
+    },
     shikiConfig: {
       themes: {
         light: "github-light-high-contrast",
@@ -48,7 +64,7 @@ export default defineConfig({
       },
       defaultColor: false,
       wrap: false,
-      transformers: [lineNumberTransformer()],
+      transformers: [codeMetaTransformer()],
     },
   },
   server: {

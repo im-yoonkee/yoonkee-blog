@@ -3,6 +3,7 @@ import { setupUnfurl } from "./unfurl.js";
 import { mountBgmPlayer } from "./bgm.js";
 import { mountGlass } from "./glass.js";
 import { setupLightbox } from "./lightbox.js";
+import { setupMermaid } from "./mermaid-runtime.js";
 import { KEY_EN_MAP, PHRASE_EN_MAP, TERM_EN_MAP, getSavedLang } from "../lib/i18n";
 import { mountAutoTranslateObserver, syncAutoPageTranslation } from "../lib/auto-translate";
 
@@ -251,7 +252,7 @@ function setupCopy(signal) {
     if (button.dataset.bound) return;
     button.dataset.bound = "1";
     button.addEventListener("click", async () => {
-      const pre = button.closest(".codeblock")?.querySelector("pre");
+      const pre = button.closest(".codeblock, .mermaid-block")?.querySelector("pre");
       const direct = button.dataset.copyText;
       const text = direct || pre?.innerText || "";
       if (!text) return;
@@ -515,6 +516,37 @@ function setupExternalLinks(signal) {
   );
 }
 
+function setupHeadingAnchors(signal) {
+  document.querySelectorAll(".prose :is(h2, h3, h4)[id]").forEach((heading) => {
+    const id = heading.id;
+    if (!id || id === "footnote-label") return;
+    if (heading.querySelector(".heading-anchor")) return;
+    const anchor = document.createElement("a");
+    anchor.className = "heading-anchor";
+    anchor.href = `#${encodeURIComponent(id)}`;
+    anchor.setAttribute("aria-label", "复制本节链接");
+    anchor.setAttribute("data-no-translate", "");
+    anchor.textContent = "#";
+    anchor.addEventListener(
+      "click",
+      async (ev) => {
+        ev.preventDefault();
+        const url = new URL(`#${encodeURIComponent(id)}`, window.location.href).href;
+        history.replaceState(history.state, "", `#${encodeURIComponent(id)}`);
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        heading.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        await copyText(url);
+        anchor.textContent = "✓";
+        window.setTimeout(() => {
+          anchor.textContent = "#";
+        }, 1200);
+      },
+      { signal },
+    );
+    heading.append(anchor);
+  });
+}
+
 function setupScrollTop(signal) {
   document.querySelectorAll("[data-scroll-top]").forEach((btn) => {
     btn.addEventListener(
@@ -546,6 +578,8 @@ function bootUi() {
   setupProgress(signal);
   setupToc(signal);
   setupCopy(signal);
+  setupMermaid(signal);
+  setupHeadingAnchors(signal);
   setupScrollTop(signal);
   setupExternalLinks(signal);
   setupVideo(signal);

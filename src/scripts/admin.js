@@ -1,4 +1,5 @@
 import { renderCardHtml, setupUnfurl } from "./unfurl.js";
+import { renderMermaidBlocks } from "./mermaid-runtime.js";
 import { shouldTranscodeAudio, transcodeAudioToMp3 } from "./audio-transcode.js";
 import {
   CATEGORY_MAP,
@@ -498,15 +499,25 @@ function bootNotionAdmin() {
       </div>
 
       <div class="n-format-strip">
-        <button type="button" class="n-fmt-btn" data-fmt="h2">H2</button>
-        <button type="button" class="n-fmt-btn" data-fmt="h3">H3</button>
-        <button type="button" class="n-fmt-btn" data-fmt="bold"><strong>B</strong></button>
-        <button type="button" class="n-fmt-btn" data-fmt="italic"><em>I</em></button>
-        <button type="button" class="n-fmt-btn" data-fmt="code">代码</button>
-        <button type="button" class="n-fmt-btn" data-fmt="codeblock">代码块</button>
-        <button type="button" class="n-fmt-btn" data-fmt="quote">引用</button>
-        <button type="button" class="n-fmt-btn" data-fmt="image">插入图片</button>
-        <span style="margin-left:auto;font-size:12px;color:var(--n-faint)">单行独立粘贴链接自动变预览卡片 · 支持直接粘贴截图上传</span>
+        <button type="button" class="n-fmt-btn" data-fmt="h2" title="二级标题">H2</button>
+        <button type="button" class="n-fmt-btn" data-fmt="h3" title="三级标题">H3</button>
+        <button type="button" class="n-fmt-btn" data-fmt="bold" title="粗体"><strong>B</strong></button>
+        <button type="button" class="n-fmt-btn" data-fmt="italic" title="斜体"><em>I</em></button>
+        <button type="button" class="n-fmt-btn" data-fmt="strike" title="删除线"><s>S</s></button>
+        <button type="button" class="n-fmt-btn" data-fmt="mark" title="荧光高亮">高亮</button>
+        <button type="button" class="n-fmt-btn" data-fmt="code" title="行内代码">代码</button>
+        <button type="button" class="n-fmt-btn" data-fmt="codeblock" title="代码块（支持 title / ln / 高亮行）">代码块</button>
+        <button type="button" class="n-fmt-btn" data-fmt="table" title="插入 GFM 表格">表格</button>
+        <button type="button" class="n-fmt-btn" data-fmt="task" title="插入任务清单">清单</button>
+        <button type="button" class="n-fmt-btn" data-fmt="quote" title="引用块">引用</button>
+        <button type="button" class="n-fmt-btn" data-fmt="alert" title="插入 GitHub Alert 提示框">提示框</button>
+        <button type="button" class="n-fmt-btn" data-fmt="details" title="插入可折叠详情块">折叠</button>
+        <button type="button" class="n-fmt-btn" data-fmt="math" title="插入 LaTeX 数学公式">公式</button>
+        <button type="button" class="n-fmt-btn" data-fmt="mermaid" title="插入 Mermaid 流程图">图表</button>
+        <button type="button" class="n-fmt-btn" data-fmt="footnote" title="插入脚注">脚注</button>
+        <button type="button" class="n-fmt-btn" data-fmt="hr" title="插入分割线">分割线</button>
+        <button type="button" class="n-fmt-btn" data-fmt="image" title="上传并插入图片">插入图片</button>
+        <span style="margin-left:auto;font-size:12px;color:var(--n-faint)">支持 GFM 表格、公式、Mermaid、Alerts、单行链接卡片与粘贴截图</span>
       </div>
 
       <div class="n-editor-grid${state.splitPreview ? " is-split" : ""}">
@@ -530,11 +541,37 @@ function bootNotionAdmin() {
     if (state.splitPreview) refreshDocPreview(doc);
   }
 
+  let mermaidPreviewTimer = 0;
   function refreshDocPreview(doc) {
     const box = canvas.querySelector("[data-doc-preview]");
     if (!box) return;
     box.innerHTML = renderMarkdownPreview(doc.body, { resolveAssetUrl, resolveInternal, unfurlCache });
     setupUnfurl(signal);
+
+    // 绑定预览区代码块与 Mermaid 块一键复制按钮
+    box.querySelectorAll(".copy").forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", async () => {
+        const direct = btn.dataset.copyText;
+        const pre = btn.closest(".codeblock, .mermaid-block")?.querySelector("pre");
+        const text = direct || pre?.innerText || "";
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.classList.add("is-done");
+          window.setTimeout(() => btn.classList.remove("is-done"), 1500);
+        } catch {}
+      }, { signal });
+    });
+
+    // 若正文包含 Mermaid 图表，防抖按需渲染为矢量 SVG（不影响普通文字打字帧率）
+    clearTimeout(mermaidPreviewTimer);
+    if (box.querySelector("[data-mermaid]")) {
+      mermaidPreviewTimer = window.setTimeout(() => {
+        void renderMermaidBlocks(box, { signal });
+      }, 180);
+    }
   }
 
   // 3. Notion Database 表格视图：项目展示
@@ -1524,6 +1561,10 @@ function bootNotionAdmin() {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("yoonkee.notion.theme", next);
+    const previewBox = canvas?.querySelector("[data-doc-preview]");
+    if (previewBox && previewBox.querySelector("[data-mermaid]")) {
+      void renderMermaidBlocks(previewBox, { signal, force: true });
+    }
   }, { signal });
 
   splitBtn?.addEventListener("click", () => {
@@ -2045,7 +2086,25 @@ function bootNotionAdmin() {
         return;
       }
       const s = area.selectionStart ?? 0; const end = area.selectionEnd ?? 0; const sel = area.value.slice(s, end);
-      const map = { h2: ["\n## ", "\n", "标题"], h3: ["\n### ", "\n", "小标题"], bold: ["**", "**", "粗体"], italic: ["*", "*", "斜体"], code: ["`", "`", "code"], codeblock: ["\n```ts\n", "\n```\n", "// code"], quote: ["\n> ", "\n", "引用"] };
+      const map = {
+        h2: ["\n## ", "\n", "二级标题"],
+        h3: ["\n### ", "\n", "三级标题"],
+        bold: ["**", "**", "粗体文本"],
+        italic: ["*", "*", "斜体文本"],
+        strike: ["~~", "~~", "删除线文本"],
+        mark: ["==", "==", "重点高亮"],
+        code: ["`", "`", "code"],
+        codeblock: ['\n```ts title="example.ts" ln {2}\n', "\n```\n", "// 在这里编写代码\nconst greeting = 'Hello YoonGlass';"],
+        table: ["\n| 字段 | 说明 | 备注 |\n| :--- | :---: | ---: |\n| ", " | 居中对齐 | 右对齐 |\n| 示例 | 支持 `行内代码` | 100% |\n", "左对齐"],
+        task: ["\n- [x] 已完成事项\n- [ ] ", "\n", "待办事项"],
+        quote: ["\n> ", "\n", "引用正文"],
+        alert: ["\n> [!TIP] 小贴士\n> ", "\n", "在这里写下重点提示或避坑指南。"],
+        details: ["\n:::details[点击展开详细内容]\n", "\n:::\n", "这里可以放长日志、配置清单或补充说明。"],
+        math: ["\n$$\n", "\n$$\n", "E = mc^2, \\quad \\int_0^1 x^2 \\, dx = \\frac{1}{3}"],
+        mermaid: ["\n```mermaid\n", "\n```\n", "flowchart LR\n  A[输入 Markdown] --> B{解析引擎}\n  B --> C[表格 / 公式 / 图表]"],
+        footnote: ["正文中引用脚注[^1]\n\n[^1]: ", "\n", "这里填写脚注补充说明。"],
+        hr: ["\n---\n", "", ""],
+      };
       const [pre, suf, ph] = map[cmd] || ["", "", ""];
       area.setRangeText(`${pre}${sel || ph}${suf}`, s, end, "select");
       area.focus(); area.dispatchEvent(new Event("input", { bubbles: true }));
@@ -2268,6 +2327,16 @@ function bootNotionAdmin() {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
       saveCurrent();
+      return;
+    }
+    // 编辑正文时按 Tab 键插入两个空格，方便编写嵌套列表与缩进代码
+    if (e.key === "Tab" && e.target instanceof HTMLTextAreaElement && e.target.matches("[data-doc-body]")) {
+      e.preventDefault();
+      const area = e.target;
+      const start = area.selectionStart ?? 0;
+      const end = area.selectionEnd ?? 0;
+      area.setRangeText("  ", start, end, "end");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
     }
   }, { signal });
 
