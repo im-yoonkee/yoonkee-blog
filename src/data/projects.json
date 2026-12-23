@@ -12,7 +12,7 @@
     "repo": "christmas-love-letter",
     "stars": 11,
     "language": "JavaScript",
-    "featured": false,
+    "featured": true,
     "poster": "/posters/local-rag.svg"
   },
   {
@@ -30,21 +30,5 @@
     "language": "JavaScript",
     "featured": true,
     "poster": "/posters/yoonkee-blog-6149.svg"
-  },
-  {
-    "slug": "apei",
-    "name": "apei",
-    "summary": "专为实践而构建的教育多代理应用程序",
-    "title": "专为实践而构建的教育多代理应用程序",
-    "description": "专为实践而构建的教育多代理应用程序",
-    "category": "agent",
-    "tags": [
-      "TypeScript"
-    ],
-    "repo": "apei",
-    "stars": 0,
-    "language": "TypeScript",
-    "featured": true,
-    "poster": "/posters/local-rag.svg"
   }
 ]
