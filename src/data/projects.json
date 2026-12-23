@@ -1,5 +1,21 @@
 [
   {
+    "slug": "christmas-love-letter",
+    "name": "christmas-love-letter",
+    "summary": "一棵可以拆开的圣诞树：Three",
+    "title": "一棵可以拆开的圣诞树：Three",
+    "description": "一棵可以拆开的圣诞树：Three.js 粒子场景、拆礼盒演出、手写体情书，构建成单个自包含 HTML",
+    "category": "video",
+    "tags": [
+      "TypeScript"
+    ],
+    "repo": "christmas-love-letter",
+    "stars": 11,
+    "language": "JavaScript",
+    "featured": false,
+    "poster": "/posters/local-rag.svg"
+  },
+  {
     "slug": "yoonkee-blog",
     "name": "yoonkee-blog",
     "summary": "yoonkee-blog",
@@ -12,7 +28,6 @@
     "repo": "yoonkee-blog",
     "stars": 0,
     "language": "JavaScript",
-    "license": "MIT",
     "featured": true,
     "poster": "/posters/yoonkee-blog-6149.svg"
   },
